@@ -1,5 +1,5 @@
 import { Router } from "express";
-import trainControler from "./train.controler.ts";
+import trainControler from "./train.controller.ts";
 
 export const trainRouter = Router();
 
