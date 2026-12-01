@@ -4,6 +4,7 @@ type LogoProps = {
   className?: string
   markClassName?: string
   textClassName?: string
+  tagline?: string
 }
 
 /**
@@ -14,6 +15,7 @@ export function Logo({
   className,
   markClassName = "size-8",
   textClassName = "text-xl",
+  tagline,
 }: LogoProps) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
@@ -39,13 +41,20 @@ export function Logo({
           />
         </svg>
       </span>
-      <span
-        className={cn(
-          "font-semibold tracking-tight text-current",
-          textClassName
-        )}
-      >
-        Rail<span className="text-signal-500">Connect</span>
+      <span className="flex flex-col">
+        <span
+          className={cn(
+            "font-semibold tracking-tight text-current",
+            textClassName
+          )}
+        >
+          Rail<span className="text-signal-500">Connect</span>
+        </span>
+        {tagline ? (
+          <span className="mt-0.5 text-[10px] font-medium tracking-[0.16em] text-navy-400 uppercase">
+            {tagline}
+          </span>
+        ) : null}
       </span>
     </span>
   )
