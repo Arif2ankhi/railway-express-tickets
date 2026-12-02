@@ -1,6 +1,14 @@
 import { Router } from "express";
-import trainControler from "./train.controller.ts";
+import { requireAuth, requireRole } from "../identity/auth.middleware.ts";
+import trainController from "./train.controller.ts";
 
 export const trainRouter = Router();
 
-trainRouter.get('/', trainControler.getAllTrains )
+trainRouter.get("/", trainController.getAllTrains);
+
+trainRouter.post(
+  "/",
+  requireAuth,
+  requireRole("operator", "admin"),
+  trainController.createTrain,
+);

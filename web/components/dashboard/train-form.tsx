@@ -19,7 +19,7 @@ import {
   FieldSet,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { toastSuccess } from "@/lib/toast"
+import { toastError, toastSuccess } from "@/lib/toast"
 
 type TrainFormValues = {
   name: string
@@ -84,6 +84,7 @@ function validate(values: TrainFormValues): TrainFormErrors {
 export function TrainForm() {
   const [values, setValues] = useState<TrainFormValues>(emptyValues)
   const [errors, setErrors] = useState<TrainFormErrors>({})
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   function update<K extends keyof TrainFormValues>(
     key: K,
@@ -93,7 +94,7 @@ export function TrainForm() {
     setErrors((current) => ({ ...current, [key]: undefined }))
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
     const nextErrors = validate(values)
@@ -101,12 +102,48 @@ export function TrainForm() {
 
     if (Object.keys(nextErrors).length > 0) return
 
-    // Database submission is wired up later.
-    toastSuccess(
-      "Train details captured",
-      `${values.name.trim()} (${values.number.trim()}) is ready to be saved.`
-    )
-    setValues(emptyValues)
+    const name = values.name.trim()
+    const number = values.number.trim()
+
+    setIsSubmitting(true)
+
+    try {
+      const response = await fetch("/api/trains", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          number,
+          origin: values.origin.trim(),
+          destination: values.destination.trim(),
+          departureTime: values.departureTime,
+          arrivalTime: values.arrivalTime,
+          fare: {
+            amountMinor: Math.round(Number(values.fare) * 100),
+            currency: "BDT",
+          },
+        }),
+      })
+
+      const payload = (await response.json().catch(() => null)) as {
+        error?: { message?: string }
+      } | null
+
+      if (!response.ok) {
+        toastError(
+          "Could not create train",
+          payload?.error?.message ?? "Please try again."
+        )
+        return
+      }
+
+      toastSuccess("Train created", `${name} (${number}) was saved.`)
+      setValues(emptyValues)
+    } catch {
+      toastError("Could not create train", "The API is unreachable.")
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   function fieldProps(key: keyof TrainFormValues) {
@@ -212,6 +249,7 @@ export function TrainForm() {
               <Button
                 type="button"
                 variant="ghost"
+                disabled={isSubmitting}
                 onClick={() => {
                   setValues(emptyValues)
                   setErrors({})
@@ -219,7 +257,9 @@ export function TrainForm() {
               >
                 Reset
               </Button>
-              <Button type="submit">Save train</Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? "Creating…" : "Create train"}
+              </Button>
             </div>
           </FieldSet>
         </form>

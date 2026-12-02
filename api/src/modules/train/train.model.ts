@@ -1,7 +1,8 @@
+import { ObjectId } from "mongodb";
 import { db } from "../../config/db.ts";
 
 export interface Train {
-  _id: string;
+  _id?: ObjectId;
   name: string;
   number: string;
   origin: string;
@@ -15,6 +16,9 @@ export interface Train {
   };
   capacity: 100;
   confirmedCount: number;
+  // Better Auth user that owns this train. Operators can only manage their own.
+  createdBy: ObjectId;
+  updatedBy: ObjectId;
   createdAt: string;
   updatedAt: string;
 }

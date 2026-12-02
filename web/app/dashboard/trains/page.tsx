@@ -17,8 +17,8 @@ export default async function DashboardTrainsPage() {
           Manage trains
         </h1>
         <p className="mt-1 max-w-2xl text-sm leading-relaxed text-navy-300">
-          Add a train schedule and fare. Saving to the database is not connected
-          yet.
+          Add a train schedule and fare. New trains are saved under your
+          operator account.
         </p>
       </header>
 
