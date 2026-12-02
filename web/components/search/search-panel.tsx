@@ -1,10 +1,10 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
+import { useRouter } from "next/navigation"
 import {
   ArrowLeftRight,
   ArrowRight,
-  Check,
   ChevronDown,
   Minus,
   Plus,
@@ -29,8 +29,15 @@ export function SearchPanel({
 }: {
   initial?: { from?: string; to?: string; date?: string; passengers?: number }
 }) {
-  const stationName = (code?: string) =>
-    STATIONS.find((station) => station.code === code)?.name
+  const stationName = (value?: string) => {
+    if (!value) return undefined
+    const station = STATIONS.find(
+      (item) =>
+        item.code.toLowerCase() === value.toLowerCase() ||
+        item.name.toLowerCase() === value.toLowerCase()
+    )
+    return station?.name ?? value
+  }
 
   const initialFrom = stationName(initial?.from) ?? "Dhaka"
   const initialTo = stationName(initial?.to) ?? "Chattogram"
@@ -49,8 +56,8 @@ export function SearchPanel({
   const [passengers, setPassengers] = useState(initialPassengers)
   const [isLoading, setIsLoading] = useState(false)
   const [trains, setTrains] = useState<TrainSummary[] | null>(null)
-  const [selectedTrainId, setSelectedTrainId] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const router = useRouter()
 
   const fromName = from
   const toName = to
@@ -65,7 +72,6 @@ export function SearchPanel({
 
     setIsLoading(true)
     setTrains(null)
-    setSelectedTrainId(null)
     setLoadError(null)
 
     try {
@@ -291,19 +297,24 @@ export function SearchPanel({
           {trains !== null && trains.length > 0 ? (
             <ul className="space-y-3">
               {trains.map((train) => {
-                const isSelected = selectedTrainId === train._id
                 const seatsLeft = train.capacity - train.confirmedCount
+
+                const handleSelect = () => {
+                  const params = new URLSearchParams({
+                    name: train.name,
+                    number: train.number,
+                    from: train.origin,
+                    to: train.destination,
+                    passengers: String(passengers),
+                    fare: String(train.fare.amountMinor),
+                  })
+                  if (date) params.set("date", date)
+                  router.push(`/booking/${train._id}?${params.toString()}`)
+                }
 
                 return (
                   <li key={train._id}>
-                    <div
-                      className={cn(
-                        "rounded-xl border bg-white p-4 transition sm:flex sm:items-center sm:gap-5",
-                        isSelected
-                          ? "border-signal-500 ring-2 ring-signal-500/20"
-                          : "border-slate-200"
-                      )}
-                    >
+                    <div className="rounded-xl border border-slate-200 bg-white p-4 transition sm:flex sm:items-center sm:gap-5">
                       <div className="min-w-0 sm:flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-base font-semibold text-navy-950">
@@ -350,25 +361,10 @@ export function SearchPanel({
                         </p>
                         <button
                           type="button"
-                          aria-pressed={isSelected}
-                          onClick={() =>
-                            setSelectedTrainId(isSelected ? null : train._id)
-                          }
-                          className={cn(
-                            "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold transition focus-visible:ring-3 focus-visible:ring-signal-500/40 focus-visible:outline-none",
-                            isSelected
-                              ? "bg-navy-900 text-white hover:bg-navy-800"
-                              : "bg-signal-500 text-navy-950 hover:bg-signal-600"
-                          )}
+                          onClick={handleSelect}
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-signal-500 px-4 text-sm font-semibold text-navy-950 transition hover:bg-signal-600 focus-visible:ring-3 focus-visible:ring-signal-500/40 focus-visible:outline-none"
                         >
-                          {isSelected ? (
-                            <>
-                              <Check aria-hidden="true" className="size-4" />
-                              Selected
-                            </>
-                          ) : (
-                            "Select"
-                          )}
+                          Select
                         </button>
                       </div>
                     </div>
