@@ -1,9 +1,10 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
+import { useRouter } from "next/navigation"
 import { ArrowLeftRight, ChevronDown, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { STATIONS, estimateFare, formatBdt, stationLabel } from "@/lib/stations"
+import { STATIONS, stationLabel } from "@/lib/stations"
 import { cn } from "@/lib/utils"
 
 const fieldClassName =
@@ -16,19 +17,10 @@ const pad = (value: number) => String(value).padStart(2, "0")
 const toDateInputValue = (date: Date) =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 
-function formatDateInput(value: string) {
-  const [year, month, day] = value.split("-").map(Number)
-  if (!year || !month || !day) return value
-  return new Date(year, month - 1, day).toLocaleDateString("en", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  })
-}
-
 type Status = { tone: "info" | "error"; message: string }
 
 export function TrainSearch() {
+  const router = useRouter()
   const [from, setFrom] = useState("Dhk")
   const [to, setTo] = useState("Ctg")
   const [date, setDate] = useState("")
@@ -47,20 +39,15 @@ export function TrainSearch() {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    const fromStation = STATIONS.find((station) => station.code === from)
-    const toStation = STATIONS.find((station) => station.code === to)
-
     if (from === to) {
       setStatus({ tone: "error", message: "Choose two different stations." })
       return
     }
 
-    if (!fromStation || !toStation || !date) return
+    if (!date) return
 
-    setStatus({
-      tone: "info",
-      message: `Searching trains from ${fromStation.name} to ${toStation.name} on ${formatDateInput(date)} — fares from ${formatBdt(estimateFare(fromStation, toStation))}.`,
-    })
+    const params = new URLSearchParams({ from, to, date })
+    router.push(`/search?${params.toString()}`)
   }
 
   return (

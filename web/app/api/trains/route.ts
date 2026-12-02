@@ -2,6 +2,39 @@ import { NextResponse } from "next/server"
 
 const apiUrl = process.env.API_URL ?? "http://localhost:5000"
 
+export async function GET(request: Request) {
+  const search = new URL(request.url).search
+
+  try {
+    const upstream = await fetch(`${apiUrl}/api/v1/trains${search}`, {
+      headers: { cookie: request.headers.get("cookie") ?? "" },
+      cache: "no-store",
+    })
+
+    const payload = await upstream.json().catch(() => null)
+
+    return NextResponse.json(
+      payload ?? {
+        error: {
+          code: "BAD_RESPONSE",
+          message: "The API returned an invalid response.",
+        },
+      },
+      { status: upstream.status }
+    )
+  } catch {
+    return NextResponse.json(
+      {
+        error: {
+          code: "API_UNREACHABLE",
+          message: "The API server is unreachable.",
+        },
+      },
+      { status: 502 }
+    )
+  }
+}
+
 export async function POST(request: Request) {
   let body: unknown
 
@@ -9,7 +42,12 @@ export async function POST(request: Request) {
     body = await request.json()
   } catch {
     return NextResponse.json(
-      { error: { code: "INVALID_JSON", message: "Request body must be valid JSON." } },
+      {
+        error: {
+          code: "INVALID_JSON",
+          message: "Request body must be valid JSON.",
+        },
+      },
       { status: 400 }
     )
   }
@@ -28,7 +66,12 @@ export async function POST(request: Request) {
     })
   } catch {
     return NextResponse.json(
-      { error: { code: "API_UNREACHABLE", message: "The API server is unreachable." } },
+      {
+        error: {
+          code: "API_UNREACHABLE",
+          message: "The API server is unreachable.",
+        },
+      },
       { status: 502 }
     )
   }
@@ -36,7 +79,12 @@ export async function POST(request: Request) {
   const payload = await upstream.json().catch(() => null)
 
   return NextResponse.json(
-    payload ?? { error: { code: "BAD_RESPONSE", message: "The API returned an invalid response." } },
+    payload ?? {
+      error: {
+        code: "BAD_RESPONSE",
+        message: "The API returned an invalid response.",
+      },
+    },
     { status: upstream.status }
   )
 }

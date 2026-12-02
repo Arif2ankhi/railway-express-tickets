@@ -2,8 +2,14 @@ import type { Request, Response } from "express";
 import trainService from "./train.service.ts";
 import { validateCreateTrain } from "./train.validation.ts";
 
-const getAllTrains = async (_req: Request, res: Response) => {
-  const trains = await trainService.loadAllTrains();
+const readQueryString = (value: unknown): string | undefined =>
+  typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
+
+const getAllTrains = async (req: Request, res: Response) => {
+  const trains = await trainService.loadAllTrains({
+    origin: readQueryString(req.query.origin),
+    destination: readQueryString(req.query.destination),
+  });
   res.send({ data: trains });
 };
 

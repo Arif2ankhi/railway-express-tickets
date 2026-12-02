@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, type ChangeEvent, type FormEvent } from "react"
+import { useRouter } from "next/navigation"
 import { TrainFront } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -82,6 +83,7 @@ function validate(values: TrainFormValues): TrainFormErrors {
 }
 
 export function TrainForm() {
+  const router = useRouter()
   const [values, setValues] = useState<TrainFormValues>(emptyValues)
   const [errors, setErrors] = useState<TrainFormErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -139,6 +141,8 @@ export function TrainForm() {
 
       toastSuccess("Train created", `${name} (${number}) was saved.`)
       setValues(emptyValues)
+      router.push("/dashboard/trains")
+      router.refresh()
     } catch {
       toastError("Could not create train", "The API is unreachable.")
     } finally {

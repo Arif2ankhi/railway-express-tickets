@@ -1,10 +1,28 @@
-import { ObjectId } from "mongodb";
+import { ObjectId, type Filter } from "mongodb";
 import type { AuthUser } from "../identity/auth.middleware.ts";
 import { trainCollection, type Train } from "./train.model.ts";
 import type { CreateTrainInput } from "./train.validation.ts";
 
-const loadAllTrains = async (): Promise<Train[]> => {
-  const cursor = trainCollection.find().sort({ createdAt: -1 });
+export interface TrainFilters {
+  origin?: string;
+  destination?: string;
+}
+
+const partialMatch = (value: string) => {
+  const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return { $regex: escaped, $options: "i" };
+};
+
+const loadAllTrains = async (filters: TrainFilters = {}): Promise<Train[]> => {
+  const query: Filter<Train> = {};
+
+  const origin = filters.origin?.trim();
+  const destination = filters.destination?.trim();
+
+  if (origin) query.origin = partialMatch(origin);
+  if (destination) query.destination = partialMatch(destination);
+
+  const cursor = trainCollection.find(query).sort({ createdAt: -1 });
   return cursor.toArray();
 };
 
