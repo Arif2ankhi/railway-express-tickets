@@ -9,6 +9,7 @@ import { GoogleButton } from "@/components/auth/google-button"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { authClient } from "@/lib/auth-client"
+import { toastError, toastSuccess } from "@/lib/toast"
 
 const MAX_IMAGE_BYTES = 1024 * 1024
 
@@ -17,7 +18,6 @@ export function SignUpForm() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [image, setImage] = useState<string | null>(null)
   const [imageError, setImageError] = useState<string | null>(null)
-  const [formError, setFormError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
   function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
@@ -46,12 +46,13 @@ export function SignUpForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setFormError(null)
     setPending(true)
 
     const formData = new FormData(event.currentTarget)
+    const name = String(formData.get("name") ?? "").trim()
+
     const { error } = await authClient.signUp.email({
-      name: String(formData.get("name") ?? "").trim(),
+      name,
       email: String(formData.get("email") ?? "").trim(),
       password: String(formData.get("password") ?? ""),
       image: image ?? undefined,
@@ -59,29 +60,20 @@ export function SignUpForm() {
 
     if (error) {
       setPending(false)
-      setFormError(error.message ?? "Could not create your account.")
+      toastError(
+        "Couldn't create your account",
+        error.message ?? "Please try again."
+      )
       return
     }
 
+    toastSuccess("Account created", `Welcome aboard, ${name}.`)
     router.push("/dashboard")
   }
 
   return (
     <div className="space-y-6">
-      {formError ? (
-        <p
-          role="alert"
-          className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"
-        >
-          {formError}
-        </p>
-      ) : null}
-
-      <GoogleButton
-        disabled={pending}
-        callbackURL="/dashboard"
-        onError={setFormError}
-      />
+      <GoogleButton disabled={pending} callbackURL="/dashboard" />
 
       <div className="flex items-center gap-3 text-[11px] font-medium tracking-wide text-navy-400 uppercase">
         <span className="h-px flex-1 bg-navy-600/20" />

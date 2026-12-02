@@ -3,30 +3,30 @@
 import { useState } from "react"
 import { Loader2 } from "lucide-react"
 import { googleSignIn } from "@/components/auth/google-sign-in"
+import { toastError, toastInfo } from "@/lib/toast"
 
 type GoogleButtonProps = {
   callbackURL?: string
   disabled?: boolean
   label?: string
-  onError?: (message: string) => void
 }
 
 export function GoogleButton({
   callbackURL = "/",
   disabled,
   label = "Continue with Google",
-  onError,
 }: GoogleButtonProps) {
   const [pending, setPending] = useState(false)
 
   async function handleClick() {
     setPending(true)
+    toastInfo("Connecting to Google", "Finish signing in to continue.")
 
     const message = await googleSignIn(callbackURL)
 
     if (message) {
       setPending(false)
-      onError?.(message)
+      toastError("Google sign-in failed", message)
     }
   }
 

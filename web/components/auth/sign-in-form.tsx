@@ -8,15 +8,14 @@ import { GoogleButton } from "@/components/auth/google-button"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { authClient } from "@/lib/auth-client"
+import { toastError, toastSuccess } from "@/lib/toast"
 
 export function SignInForm() {
   const router = useRouter()
-  const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setError(null)
     setPending(true)
 
     const formData = new FormData(event.currentTarget)
@@ -27,29 +26,23 @@ export function SignInForm() {
 
     if (error) {
       setPending(false)
-      setError(error.message ?? "Could not sign you in.")
+      toastError(
+        "Couldn't sign you in",
+        error.message ?? "Check your email and password and try again."
+      )
       return
     }
 
+    toastSuccess("Signed in", "Welcome back to RailConnect.")
     router.push("/dashboard")
   }
 
   return (
     <div className="space-y-6">
-      {error ? (
-        <p
-          role="alert"
-          className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"
-        >
-          {error}
-        </p>
-      ) : null}
-
       <GoogleButton
         disabled={pending}
         label="Sign in with Google"
         callbackURL="/dashboard"
-        onError={setError}
       />
 
       <div className="flex items-center gap-3 text-[11px] font-medium tracking-wide text-navy-400 uppercase">

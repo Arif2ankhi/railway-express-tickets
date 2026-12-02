@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { LogOut } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
+import { toastError, toastSuccess } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 
 type SignOutButtonProps = {
@@ -17,7 +18,17 @@ export function SignOutButton({ className, onSignedOut }: SignOutButtonProps) {
     <button
       type="button"
       onClick={async () => {
-        await authClient.signOut()
+        const { error } = await authClient.signOut()
+
+        if (error) {
+          toastError(
+            "Couldn't sign you out",
+            error.message ?? "Please try again."
+          )
+          return
+        }
+
+        toastSuccess("Signed out", "You've been securely signed out.")
         onSignedOut?.()
         router.refresh()
       }}

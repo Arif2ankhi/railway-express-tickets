@@ -73,6 +73,33 @@ export const roleDescriptions: Record<Role, string> = {
   admin: "Manage trains, bookings and user roles.",
 }
 
+export const roleLabels: Record<Role, string> = {
+  passenger: "Passenger",
+  operator: "Operator",
+  admin: "Admin",
+}
+
+// Server-side access map for dashboard routes (PERM-006, PERM-007, PERM-009).
+export const dashboardRouteAccess: Record<string, Role[]> = {
+  "/dashboard/trains": ["operator", "admin"],
+  "/dashboard/bookings": ["operator", "admin"],
+  "/dashboard/users": ["admin"],
+}
+
+export function canAccessDashboardRoute(role: Role, href: string) {
+  // Deny by default inside the dashboard: a route is reachable only if the
+  // access map explicitly grants the role.
+  if (href === "/dashboard" || href.startsWith("/dashboard/")) {
+    return dashboardRouteAccess[href]?.includes(role) ?? false
+  }
+
+  return true
+}
+
+export function isRole(role: string): role is Role {
+  return role === "passenger" || role === "operator" || role === "admin"
+}
+
 export function normalizeRole(role: string | null | undefined): Role {
   return role === "operator" || role === "admin" ? role : "passenger"
 }
