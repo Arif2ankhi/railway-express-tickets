@@ -2,13 +2,21 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { AuthShell } from "@/components/auth/auth-shell"
 import { SignUpForm } from "@/components/auth/sign-up-form"
+import { safeNextPath } from "@/lib/navigation"
 
 export const metadata: Metadata = {
   title: "Create account | RailConnect",
   description: "Create a RailConnect account to book train tickets.",
 }
 
-export default function SignUpPage() {
+export default async function SignUpPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>
+}) {
+  const { next: rawNext } = await searchParams
+  const next = safeNextPath(rawNext)
+
   return (
     <AuthShell
       title="Create your account"
@@ -17,7 +25,9 @@ export default function SignUpPage() {
         <p>
           Already have an account?{" "}
           <Link
-            href="/sign-in"
+            href={
+              next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in"
+            }
             className="font-medium text-signal-500 hover:text-signal-600"
           >
             Sign in
@@ -25,7 +35,7 @@ export default function SignUpPage() {
         </p>
       }
     >
-      <SignUpForm />
+      <SignUpForm next={next} />
     </AuthShell>
   )
 }

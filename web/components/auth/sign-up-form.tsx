@@ -13,7 +13,7 @@ import { toastError, toastSuccess } from "@/lib/toast"
 
 const MAX_IMAGE_BYTES = 1024 * 1024
 
-export function SignUpForm() {
+export function SignUpForm({ next }: { next?: string }) {
   const router = useRouter()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [image, setImage] = useState<string | null>(null)
@@ -68,12 +68,12 @@ export function SignUpForm() {
     }
 
     toastSuccess("Account created", `Welcome aboard, ${name}.`)
-    router.push("/dashboard")
+    router.push(next ?? "/dashboard")
   }
 
   return (
     <div className="space-y-6">
-      <GoogleButton disabled={pending} callbackURL="/dashboard" />
+      <GoogleButton disabled={pending} callbackURL={next ?? "/dashboard"} />
 
       <div className="flex items-center gap-3 text-[11px] font-medium tracking-wide text-navy-400 uppercase">
         <span className="h-px flex-1 bg-navy-600/20" />

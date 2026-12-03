@@ -307,6 +307,7 @@ export function SearchPanel({
                     to: train.destination,
                     passengers: String(passengers),
                     fare: String(train.fare.amountMinor),
+                    seats: String(train.capacity - train.confirmedCount),
                   })
                   if (date) params.set("date", date)
                   router.push(`/booking/${train._id}?${params.toString()}`)
@@ -364,7 +365,7 @@ export function SearchPanel({
                           onClick={handleSelect}
                           className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-signal-500 px-4 text-sm font-semibold text-navy-950 transition hover:bg-signal-600 focus-visible:ring-3 focus-visible:ring-signal-500/40 focus-visible:outline-none"
                         >
-                          Select
+                          Book
                         </button>
                       </div>
                     </div>

@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input"
 import { authClient } from "@/lib/auth-client"
 import { toastError, toastSuccess } from "@/lib/toast"
 
-export function SignInForm() {
+export function SignInForm({ next }: { next?: string }) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
 
@@ -34,7 +34,7 @@ export function SignInForm() {
     }
 
     toastSuccess("Signed in", "Welcome back to RailConnect.")
-    router.push("/dashboard")
+    router.push(next ?? "/dashboard")
   }
 
   return (
@@ -42,7 +42,7 @@ export function SignInForm() {
       <GoogleButton
         disabled={pending}
         label="Sign in with Google"
-        callbackURL="/dashboard"
+        callbackURL={next ?? "/dashboard"}
       />
 
       <div className="flex items-center gap-3 text-[11px] font-medium tracking-wide text-navy-400 uppercase">

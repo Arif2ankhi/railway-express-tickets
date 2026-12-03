@@ -1,7 +1,9 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ArrowLeft, CalendarDays, Users } from "lucide-react"
+import { redirect } from "next/navigation"
+import { ArrowLeft, CalendarDays, Ticket, Users } from "lucide-react"
 import { BookingForm } from "@/components/booking/booking-form"
+import { getSession } from "@/lib/auth-session"
 import { formatBdt } from "@/lib/stations"
 
 export const metadata: Metadata = {
@@ -22,6 +24,18 @@ export default async function BookingPage({
   const { trainId } = await params
   const query = await searchParams
 
+  const session = await getSession()
+  if (!session) {
+    const nextParams = new URLSearchParams()
+    for (const [key, value] of Object.entries(query)) {
+      const entry = first(value)
+      if (entry !== undefined) nextParams.set(key, entry)
+    }
+    const search = nextParams.toString()
+    const next = `/booking/${trainId}${search ? `?${search}` : ""}`
+    redirect(`/sign-in?next=${encodeURIComponent(next)}`)
+  }
+
   const name = first(query.name) ?? "Selected train"
   const number = first(query.number) ?? ""
   const from = first(query.from) ?? ""
@@ -33,6 +47,9 @@ export default async function BookingPage({
       ? Math.min(6, requestedPassengers)
       : 1
   const fare = Number(first(query.fare))
+  const requestedSeats = Number(first(query.seats))
+  const hasSeats = Number.isInteger(requestedSeats) && requestedSeats >= 0
+  const seatsLeft = hasSeats ? requestedSeats : 6
 
   const backParams = new URLSearchParams()
   if (from) backParams.set("from", from)
@@ -85,16 +102,14 @@ export default async function BookingPage({
               <Users aria-hidden="true" className="size-4 text-slate-400" />
               {quantity} passenger{quantity === 1 ? "" : "s"}
             </span>
-            {Number.isFinite(fare) && fare > 0 ? (
-              <span>
-                Fare {formatBdt(fare / 100)}
-                {quantity > 1 ? (
-                  <span className="text-slate-500">
-                    {" "}
-                    × {quantity} = {formatBdt((fare * quantity) / 100)}
-                  </span>
-                ) : null}
+            {hasSeats ? (
+              <span className="inline-flex items-center gap-1.5">
+                <Ticket aria-hidden="true" className="size-4 text-slate-400" />
+                {seatsLeft} seat{seatsLeft === 1 ? "" : "s"} left
               </span>
+            ) : null}
+            {Number.isFinite(fare) && fare > 0 ? (
+              <span>Fare {formatBdt(fare / 100)} per ticket</span>
             ) : null}
           </div>
         </section>
@@ -104,10 +119,17 @@ export default async function BookingPage({
             Passenger details
           </h2>
           <p className="mt-1 mb-5 text-sm text-slate-600">
-            Enter the name of every passenger travelling on this ticket.
+            The first passenger is you by default — you can change the name.
+            Enter a name for every additional ticket.
           </p>
 
-          <BookingForm trainId={trainId} quantity={quantity} />
+          <BookingForm
+            trainId={trainId}
+            initialQuantity={quantity}
+            defaultPassengerName={session.user.name}
+            fare={Number.isFinite(fare) ? fare : 0}
+            seatsLeft={seatsLeft}
+          />
         </section>
       </div>
     </main>
