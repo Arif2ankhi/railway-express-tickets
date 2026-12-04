@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, type ChangeEvent, type FormEvent } from "react"
+import { useRouter } from "next/navigation"
 import { Minus, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -31,6 +32,7 @@ export function BookingForm({
 }) {
   const maxQuantity = Math.max(1, Math.min(MAX_TICKETS, seatsLeft))
   const soldOut = seatsLeft <= 0
+  const router = useRouter()
   const [quantity, setQuantity] = useState(
     Math.min(Math.max(1, initialQuantity), maxQuantity)
   )
@@ -41,6 +43,9 @@ export function BookingForm({
     )
   )
   const [errors, setErrors] = useState<Record<number, string>>({})
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [bookingId, setBookingId] = useState<string | null>(null)
 
   function changeQuantity(next: number) {
     const clamped = Math.min(Math.max(1, next), maxQuantity)
@@ -53,6 +58,8 @@ export function BookingForm({
       ]
     })
     setErrors({})
+    setBookingId(null)
+    setSubmitError(null)
   }
 
   function update(index: number, value: string) {
@@ -60,9 +67,11 @@ export function BookingForm({
       names.map((name, position) => (position === index ? value : name))
     )
     setErrors((current) => ({ ...current, [index]: "" }))
+    setBookingId(null)
+    setSubmitError(null)
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
     const nextErrors: Record<number, string> = {}
@@ -80,11 +89,35 @@ export function BookingForm({
       passengerNames: passengerNames.map((name) => name.trim()),
     }
 
-    // TODO: POST /api/v1/bookings when the booking API is ready.
-    toastSuccess(
-      "Passenger details captured",
-      `${payload.quantity} passenger${payload.quantity === 1 ? "" : "s"} ready. Saving is not connected yet.`
-    )
+    setIsSubmitting(true)
+    setSubmitError(null)
+    setBookingId(null)
+
+    try {
+      const response = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+
+      const result = (await response.json().catch(() => null)) as {
+        data?: { id?: string }
+        error?: { message?: string }
+      } | null
+
+      if (!response.ok || !result?.data?.id) {
+        setSubmitError(result?.error?.message ?? "Could not save the booking.")
+        return
+      }
+
+      setBookingId(result.data.id)
+      toastSuccess("Booking saved", `Booking ID: ${result.data.id}`)
+      router.push(`/payment/${result.data.id}`)
+    } catch {
+      setSubmitError("Could not reach the booking service.")
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -162,7 +195,7 @@ export function BookingForm({
           <p className="text-xs text-slate-500">
             {soldOut
               ? "No seats left on this route."
-              : "One name per passenger. Details are not saved yet."}
+              : "One name per passenger."}
           </p>
           <p className="mt-1 text-sm text-slate-600">
             Total{" "}
@@ -173,12 +206,31 @@ export function BookingForm({
         </div>
         <Button
           type="submit"
-          disabled={soldOut}
+          disabled={soldOut || isSubmitting}
           className="h-10 rounded-lg bg-signal-500 px-5 text-sm font-semibold text-navy-950 hover:bg-signal-600"
         >
-          Continue
+          {isSubmitting ? "Saving…" : "Save booking"}
         </Button>
       </div>
+
+      {submitError ? (
+        <p
+          role="alert"
+          className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
+          {submitError}
+        </p>
+      ) : null}
+
+      {bookingId ? (
+        <p
+          role="status"
+          className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+        >
+          Booking saved. Your booking ID is{" "}
+          <span className="font-mono font-semibold">{bookingId}</span>.
+        </p>
+      ) : null}
     </form>
   )
 }

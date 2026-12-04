@@ -19,9 +19,32 @@ const createBooking = async (req: Request, res: Response) => {
     return res.status(result.status).json({ error: { code: result.code, message: result.message } });
   }
 
-  return res.status(201).json({ data: result.booking });
+  const { _id, ...booking } = result.booking;
+  return res.status(201).json({ data: { id: _id?.toHexString(), ...booking } });
+};
+
+const getBookingById = async (req: Request, res: Response) => {
+  if (!req.user) {
+    return res
+      .status(401)
+      .json({ error: { code: "UNAUTHENTICATED", message: "Authentication required." } });
+  }
+
+  const { bookingId } = req.params;
+  if (typeof bookingId !== "string") {
+    return res.status(404).json({ error: { code: "NOT_FOUND", message: "Booking not found." } });
+  }
+
+  const result = await bookingService.loadBookingForUser(bookingId, req.user);
+  if (!result.ok) {
+    return res.status(result.status).json({ error: { code: result.code, message: result.message } });
+  }
+
+  const { _id, ...booking } = result.booking;
+  return res.json({ data: { id: _id?.toHexString(), ...booking, train: result.train } });
 };
 
 export default {
   createBooking,
+  getBookingById,
 };

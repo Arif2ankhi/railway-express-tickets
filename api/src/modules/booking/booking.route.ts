@@ -10,3 +10,5 @@ bookingRouter.post(
   requireRole("passenger"),
   bookingController.createBooking,
 );
+
+bookingRouter.get("/:bookingId", requireAuth, bookingController.getBookingById);

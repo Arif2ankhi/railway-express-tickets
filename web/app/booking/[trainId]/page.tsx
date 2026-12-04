@@ -36,6 +36,48 @@ export default async function BookingPage({
     redirect(`/sign-in?next=${encodeURIComponent(next)}`)
   }
 
+  // Booking submission is passenger-only (docs/api/API_DESIGN.md §4.3).
+  if (session.user.role !== "passenger") {
+    return (
+      <main className="min-h-[calc(100svh-4rem)] bg-slate-100">
+        <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+          <Link
+            href="/search"
+            className="inline-flex items-center gap-1.5 text-sm text-slate-600 transition hover:text-navy-950 focus-visible:ring-3 focus-visible:ring-signal-500/40 focus-visible:outline-none"
+          >
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            Back to search
+          </Link>
+
+          <section className="mt-6 rounded-xl border border-amber-200 bg-white p-6 shadow-[0_18px_45px_-35px_rgba(3,10,22,0.55)]">
+            <h1 className="text-xl font-semibold tracking-tight text-navy-950">
+              Passenger account required
+            </h1>
+            <p className="mt-2 text-sm text-slate-600">
+              Bookings can only be completed by passenger accounts. You are
+              signed in as an {session.user.role}. Sign out and sign in with a
+              passenger account, or create a new passenger account to continue.
+            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Link
+                href="/sign-up"
+                className="inline-flex h-10 items-center rounded-lg bg-signal-500 px-4 text-sm font-semibold text-navy-950 transition hover:bg-signal-600 focus-visible:ring-3 focus-visible:ring-signal-500/40 focus-visible:outline-none"
+              >
+                Create passenger account
+              </Link>
+              <Link
+                href="/dashboard"
+                className="inline-flex h-10 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:ring-3 focus-visible:ring-signal-500/40 focus-visible:outline-none"
+              >
+                Go to dashboard
+              </Link>
+            </div>
+          </section>
+        </div>
+      </main>
+    )
+  }
+
   const name = first(query.name) ?? "Selected train"
   const number = first(query.number) ?? ""
   const from = first(query.from) ?? ""
