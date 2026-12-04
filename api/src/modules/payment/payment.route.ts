@@ -13,9 +13,9 @@ paymentRouter.get('/init', (req, res) =>{
         total_amount: 100,
         currency: 'BDT',
         tran_id: 'REF123', // use unique tran_id for each api call
-        success_url: 'http://localhost:3030/success',
-        fail_url: 'http://localhost:3030/fail',
-        cancel_url: 'http://localhost:3030/cancel',
+        success_url: 'http://localhost:3000/api/payments/result?outcome=success',
+        fail_url: 'http://localhost:3000/api/payments/result?outcome=failure',
+        cancel_url: 'http://localhost:3000/api/payments/result?outcome=cancel',
         ipn_url: 'http://localhost:3030/ipn',
         shipping_method: 'Courier',
         product_name: 'Computer.',
