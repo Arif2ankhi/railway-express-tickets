@@ -1,20 +1,63 @@
 import { Router } from "express";
+import { ObjectId } from "mongodb";
 import paymentController from "./payment.controller.ts";
 import SSLCommerzPayment from 'sslcommerz-lts';
 import 'dotenv/config';
+import { bookingCollection } from "../booking/booking.model.ts";
+import { trainCollection } from "../train/train.model.ts";
 
 
 export const paymentRouter = Router();
 
 paymentRouter.get('/', paymentController.getAllPayments)
 
-paymentRouter.get('/init', (req, res) =>{
+
+const getSSLCz = () => {
+    const sslcz = new SSLCommerzPayment(
+        process.env.SSLCOMMERZ_STORE_ID,
+        process.env.SSLCOMMERZ_STORE_PASS,
+        process.env.SSLCOMMERZ_STORE_IS_LIVE=== 'true');
+
+        return sslcz;
+
+}
+
+
+paymentRouter.post('/init', async (req, res) =>{
+     const { bookingId } = req.body ?? {};
+
+     if (typeof bookingId !== 'string' || !ObjectId.isValid(bookingId)) {
+         return res.status(400).json({
+             error: { code: 'VALIDATION_ERROR', message: 'bookingId must be a valid id.' },
+         });
+     }
+
+     const booking = await bookingCollection.findOne({ _id: new ObjectId(bookingId) });
+     if (!booking) {
+         return res.status(404).json({
+             error: { code: 'NOT_FOUND', message: 'Booking not found.' },
+         });
+     }
+
+     const train = await trainCollection.findOne({ _id: booking.trainId });
+     if (!train) {
+         return res.status(404).json({
+             error: { code: 'NOT_FOUND', message: 'Train not found.' },
+         });
+     }
+
+     // Fares are stored in minor units; SSLCommerz expects major units (BDT).
+     const totalAmount = (train.fare.amountMinor * booking.quantity) / 100;
+     const tranId = `txn_${crypto.randomUUID()}`;
+
+     console.log('payment init:', { bookingId, totalAmount, tranId });
+
      const data = {
-        total_amount: 100,
+        total_amount: totalAmount,
         currency: 'BDT',
-        tran_id: 'REF123', // use unique tran_id for each api call
-        success_url: 'http://localhost:3000/api/payments/result?outcome=success',
-        fail_url: 'http://localhost:3000/api/payments/result?outcome=failure',
+        tran_id: tranId, // unique per init call
+        success_url: `${process.env.SERVER_HOST_URL}/api/v1/payments/success`,
+        fail_url:  `${process.env.SERVER_HOST_URL}/api/v1/payments/failure`,
         cancel_url: 'http://localhost:3000/api/payments/result?outcome=cancel',
         ipn_url: 'http://localhost:3030/ipn',
         shipping_method: 'Courier',
@@ -40,12 +83,12 @@ paymentRouter.get('/init', (req, res) =>{
         ship_country: 'Bangladesh',
     };
 
-    const sslcz = new SSLCommerzPayment(
-        process.env.SSLCOMMERZ_STORE_ID,
-        process.env.SSLCOMMERZ_STORE_PASS,
-        process.env.SSLCOMMERZ_STORE_IS_LIVE=== 'true')
+    // const sslcz = new SSLCommerzPayment(
+    //     process.env.SSLCOMMERZ_STORE_ID,
+    //     process.env.SSLCOMMERZ_STORE_PASS,
+    //     process.env.SSLCOMMERZ_STORE_IS_LIVE=== 'true')
 
-        sslcz.init(data).then(apiResponse => {
+        getSSLCz().init(data).then(apiResponse => {
         // Redirect the user to payment gateway
         let GatewayPageURL = apiResponse.GatewayPageURL
         res.send({
@@ -57,3 +100,22 @@ paymentRouter.get('/init', (req, res) =>{
     });
 })
 
+//http://localhost:3000/api/payments/result?outcome=success
+
+
+paymentRouter.post('/success', async(req, res)=>{
+    // console.log('Success on server body', req.body);
+
+    const { tran_id, val_id} = req.body;
+
+    const validationData = {
+        val_id
+    }
+
+    const validationRes  = await getSSLCz().validate(validationData);
+    console.log('after validation', validationRes);
+
+
+
+    res.redirect(`${process.env.CLIENT_HOST_URL}/payment/success`)
+})

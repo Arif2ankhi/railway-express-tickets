@@ -10,7 +10,11 @@ export function PayNowButton({ bookingId }: { bookingId: string }) {
     setIsLoading(true)
 
     try {
-      const response = await fetch("/api/payments/init", { method: "POST" })
+      const response = await fetch("/api/payments/init", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookingId }),
+      })
       const result = (await response.json().catch(() => null)) as {
         success?: boolean
         url?: string
