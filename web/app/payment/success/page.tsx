@@ -26,8 +26,14 @@ export default function PaymentSuccessPage() {
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
-              href="/search"
+              href="/dashboard/my-bookings"
               className="inline-flex h-10 items-center rounded-lg bg-signal-500 px-4 text-sm font-semibold text-navy-950 transition hover:bg-signal-600 focus-visible:ring-3 focus-visible:ring-signal-500/40 focus-visible:outline-none"
+            >
+              View my booking
+            </Link>
+            <Link
+              href="/search"
+              className="inline-flex h-10 items-center rounded-lg border border-slate-300 px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:ring-3 focus-visible:ring-signal-500/40 focus-visible:outline-none"
             >
               Search trains
             </Link>

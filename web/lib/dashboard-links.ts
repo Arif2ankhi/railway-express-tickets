@@ -27,7 +27,7 @@ export const dashboardLinks: Record<Role, DashboardLink[]> = {
     {
       title: "My bookings",
       description: "Review your confirmed bookings and tickets.",
-      href: "/bookings",
+      href: "/dashboard/my-bookings",
       icon: Ticket,
     },
   ],
@@ -81,6 +81,7 @@ export const roleLabels: Record<Role, string> = {
 
 // Server-side access map for dashboard routes (PERM-006, PERM-007, PERM-009).
 export const dashboardRouteAccess: Record<string, Role[]> = {
+  "/dashboard/my-bookings": ["passenger"],
   "/dashboard/trains": ["operator", "admin"],
   "/dashboard/bookings": ["operator", "admin"],
   "/dashboard/users": ["admin"],

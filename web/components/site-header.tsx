@@ -3,11 +3,12 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
-import { ChevronDown, LayoutDashboard, Menu, X } from "lucide-react"
+import { ChevronDown, LayoutDashboard, Menu, Ticket, X } from "lucide-react"
 import { Logo } from "@/components/brand/logo"
 import { SignOutButton } from "@/components/auth/sign-out-button"
 import { UserAvatar } from "@/components/auth/user-avatar"
 import { authClient } from "@/lib/auth-client"
+import { normalizeRole } from "@/lib/dashboard-links"
 import { cn } from "@/lib/utils"
 
 const primaryLinks = [
@@ -22,6 +23,10 @@ const routeLinks = [
 ] as const
 
 const dashboardLink = { label: "Dashboard", href: "/dashboard" } as const
+const myBookingsLink = {
+  label: "My Bookings",
+  href: "/dashboard/my-bookings",
+} as const
 
 const focusRing =
   "focus-visible:ring-2 focus-visible:ring-signal-500/70 focus-visible:ring-offset-2 focus-visible:ring-offset-navy-950 focus-visible:outline-none"
@@ -132,6 +137,7 @@ function AuthActions({
 
 export function SiteHeader() {
   const pathname = usePathname()
+  const { data: session } = authClient.useSession()
   const [routesOpen, setRoutesOpen] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const routesRef = useRef<HTMLDivElement>(null)
@@ -164,6 +170,9 @@ export function SiteHeader() {
   }
 
   const routesActive = pathname.startsWith("/routes")
+  const showBookings = session
+    ? normalizeRole((session.user as { role?: string }).role) === "passenger"
+    : false
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-navy-950/90 text-white backdrop-blur-md">
@@ -243,6 +252,19 @@ export function SiteHeader() {
             ) : null}
           </div>
 
+          {showBookings ? (
+            <Link
+              href={myBookingsLink.href}
+              aria-current={
+                isActive(pathname, myBookingsLink.href) ? "page" : undefined
+              }
+              className={navLinkClass(isActive(pathname, myBookingsLink.href))}
+            >
+              <Ticket aria-hidden="true" className="size-4" />
+              {myBookingsLink.label}
+            </Link>
+          ) : null}
+
           <Link
             href={dashboardLink.href}
             aria-current={
@@ -291,7 +313,12 @@ export function SiteHeader() {
             className="mx-auto w-full max-w-6xl px-6 py-4"
           >
             <div className="flex flex-col gap-0.5">
-              {[...primaryLinks, ...routeLinks, dashboardLink].map((link) => (
+              {[
+                ...primaryLinks,
+                ...routeLinks,
+                ...(showBookings ? [myBookingsLink] : []),
+                dashboardLink,
+              ].map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
