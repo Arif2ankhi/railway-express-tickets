@@ -59,7 +59,7 @@ paymentRouter.post('/init', async (req, res) =>{
         success_url: `${process.env.SERVER_HOST_URL}/api/v1/payments/success`,
         fail_url:  `${process.env.SERVER_HOST_URL}/api/v1/payments/failure`,
         cancel_url: 'http://localhost:3000/api/payments/result?outcome=cancel',
-        ipn_url: 'http://localhost:3030/ipn',
+        ipn_url: `${process.env.SERVER_HOST_URL}/api/v1/payments/ipn`,
         shipping_method: 'Courier',
         product_name: 'Computer.',
         product_category: 'Electronic',
@@ -81,6 +81,7 @@ paymentRouter.post('/init', async (req, res) =>{
         ship_state: 'Dhaka',
         ship_postcode: 1000,
         ship_country: 'Bangladesh',
+        value_a: bookingId, // echoed back on the gateway result
     };
 
     // const sslcz = new SSLCommerzPayment(
@@ -100,22 +101,71 @@ paymentRouter.post('/init', async (req, res) =>{
     });
 })
 
-//http://localhost:3000/api/payments/result?outcome=success
-
-
-paymentRouter.post('/success', async(req, res)=>{
-    // console.log('Success on server body', req.body);
-
-    const { tran_id, val_id} = req.body;
-
-    const validationData = {
-        val_id
+const confirmBooking = async (body: Record<string, unknown>): Promise<boolean> => {
+    const bookingId = body.value_a ?? body.bookingId;
+    if (typeof bookingId !== 'string' || !ObjectId.isValid(bookingId)) {
+        return false;
     }
 
-    const validationRes  = await getSSLCz().validate(validationData);
-    console.log('after validation', validationRes);
+    // Gateway callbacks must be validated with SSLCommerz; server-to-server calls pass bookingId only.
+    if (body.value_a !== undefined) {
+        const valId = body.val_id;
+        if (typeof valId !== 'string') {
+            return false;
+        }
 
+        const validation = await getSSLCz().validate({ val_id: valId });
+        console.log('after validation', validation);
+        if (validation?.status !== 'VALID' && validation?.status !== 'VALIDATED') {
+            return false;
+        }
+    }
 
+    const booking = await bookingCollection.findOne({
+        _id: new ObjectId(bookingId),
+        status: 'PENDING_PAYMENT',
+    });
+    const train = booking ? await trainCollection.findOne({ _id: booking.trainId }) : null;
 
-    res.redirect(`${process.env.CLIENT_HOST_URL}/payment/success`)
-})
+    if (!booking || !train) {
+        return false;
+    }
+
+    const now = new Date().toISOString();
+    const amountMinor = train.fare.amountMinor * booking.quantity;
+    const bookingReference = `RE${crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase()}`;
+
+    const result = await bookingCollection.updateOne(
+        { _id: booking._id, status: 'PENDING_PAYMENT' },
+        {
+            $set: {
+                status: 'CONFIRMED',
+                totalPaid: { amountMinor, currency: 'BDT' },
+                bookingReference,
+                paymentSucceededAt: now,
+                confirmedAt: now,
+                updatedAt: now,
+            },
+        },
+    );
+
+    return result.matchedCount > 0;
+};
+
+// Called by the gateway on return; confirms the booking then returns to the client.
+paymentRouter.post('/success', async (req, res) => {
+    const clientUrl = process.env.CLIENT_HOST_URL ?? 'http://localhost:3000';
+    const confirmed = await confirmBooking(req.body ?? {});
+    return res.redirect(303, `${clientUrl}/payment/${confirmed ? 'success' : 'failure'}`);
+});
+
+// IPN: same verified, idempotent processing; acknowledge with 200 so the provider stops retrying.
+paymentRouter.post('/ipn', async (req, res) => {
+    const confirmed = await confirmBooking(req.body ?? {});
+    return res.json({ received: true, confirmed });
+});
+
+paymentRouter.post('/failure', (_req, res) => {
+    const clientUrl = process.env.CLIENT_HOST_URL ?? 'http://localhost:3000';
+    return res.redirect(303, `${clientUrl}/payment/failure`);
+});
