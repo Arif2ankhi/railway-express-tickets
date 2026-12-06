@@ -5,8 +5,8 @@ import adminController from "./admin.controller.ts";
 export const adminRouter = Router();
 
 adminRouter.get(
-  "/stats",
+  "/summary",
   requireAuth,
   requireRole("operator", "admin"),
-  adminController.getDashboardStats,
+  adminController.getDashboardSummary,
 );

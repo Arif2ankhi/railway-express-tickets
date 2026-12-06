@@ -1,17 +1,15 @@
 "use client"
 
+import Link from "next/link"
 import { motion, useReducedMotion, type Variants } from "motion/react"
 import type { SVGProps } from "react"
-import { MapPin } from "lucide-react"
+import { ArrowRight, ArrowUpRight, Mail, MapPin } from "lucide-react"
 import { Logo } from "@/components/brand/logo"
 
 function FacebookGlyph(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
-      <path
-        fillRule="evenodd"
-        d="M16 8.05c0-4.45-3.58-8.05-8-8.05C3.58 0-.002 3.6-.002 8.05c0 4.02 2.93 7.35 6.75 7.95v-5.63H4.72V8.05h2.03V6.28c0-2.02 1.2-3.13 3.02-3.13.88 0 1.79.16 1.79.16v1.98h-1.01c-.99 0-1.3.62-1.3 1.26v1.51h2.22l-.35 2.33H9.25V16c3.82-.6 6.75-3.93 6.75-7.95Z"
-      />
+      <path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.9h2.54V9.85c0-2.52 1.49-3.91 3.77-3.91 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.78-1.63 1.57v1.89h2.78l-.45 2.9h-2.33V22c4.78-.76 8.44-4.92 8.44-9.94Z" />
     </svg>
   )
 }
@@ -62,36 +60,42 @@ function YouTubeGlyph(props: SVGProps<SVGSVGElement>) {
   )
 }
 
+// Replace these with the real RailConnect profiles when they exist. Platform
+// roots are used so the icons never lead to a dead / 404 link.
 const socials = [
-  { name: "Facebook", href: "#", Glyph: FacebookGlyph },
-  { name: "X", href: "#", Glyph: XGlyph },
-  { name: "Instagram", href: "#", Glyph: InstagramGlyph },
-  { name: "YouTube", href: "#", Glyph: YouTubeGlyph },
+  { name: "Facebook", href: "https://www.facebook.com/", Glyph: FacebookGlyph },
+  { name: "X", href: "https://x.com/", Glyph: XGlyph },
+  {
+    name: "Instagram",
+    href: "https://www.instagram.com/",
+    Glyph: InstagramGlyph,
+  },
+  { name: "YouTube", href: "https://www.youtube.com/", Glyph: YouTubeGlyph },
 ]
 
 const columns = [
   {
     title: "Explore",
     links: [
+      { label: "Find trains", href: "/trains" },
       { label: "Home", href: "/" },
-      { label: "Find Trains", href: "#" },
-      { label: "My Bookings", href: "#" },
+      { label: "Dashboard", href: "/dashboard" },
     ],
   },
   {
-    title: "Popular routes",
+    title: "Account",
     links: [
-      { label: "Dhaka → Chattogram", href: "#" },
-      { label: "Dhaka → Sylhet", href: "#" },
-      { label: "Dhaka → Cox's Bazar", href: "#" },
+      { label: "My bookings", href: "/dashboard/my-bookings" },
+      { label: "Sign in", href: "/sign-in" },
+      { label: "Create account", href: "/sign-up" },
     ],
   },
   {
-    title: "Legal",
+    title: "Support",
     links: [
-      { label: "Terms of service", href: "#" },
-      { label: "Privacy policy", href: "#" },
-      { label: "Cookie policy", href: "#" },
+      { label: "Email support", href: "mailto:support@railconnect.bd" },
+      { label: "Payment security", href: "https://www.sslcommerz.com/" },
+      { label: "Back to top", href: "#top" },
     ],
   },
 ]
@@ -116,10 +120,14 @@ export function SiteFooter() {
       }
 
   return (
-    <footer className="relative bg-navy-950 text-white">
+    <footer className="relative overflow-hidden bg-navy-950 text-white">
       <div
         aria-hidden="true"
         className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-signal-500 via-signal-500/40 to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-32 left-1/2 size-[36rem] -translate-x-1/2 rounded-full bg-signal-500/10 blur-3xl"
       />
 
       <motion.div
@@ -127,12 +135,56 @@ export function SiteFooter() {
         initial="hidden"
         whileInView="show"
         viewport={{ once: true, margin: "-80px" }}
-        className="mx-auto w-full max-w-6xl px-6 pt-16 pb-10"
+        className="relative mx-auto w-full max-w-6xl px-6 pt-14 pb-10 sm:pt-16"
       >
-        <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr] lg:gap-10">
-          {/* Brand */}
+        {/* Call to action */}
+        <motion.div
+          variants={rise}
+          className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.08] via-white/[0.03] to-transparent p-6 sm:p-8"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -right-16 size-64 rounded-full bg-signal-500/20 blur-3xl"
+          />
+          <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs font-semibold tracking-[0.18em] text-signal-500 uppercase">
+                Your journey starts here
+              </p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                Ready to ride across Bangladesh?
+              </h2>
+              <p className="mt-2 max-w-lg text-sm leading-relaxed text-navy-300">
+                Compare schedules, choose your seats and pay securely — all in
+                one place.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/trains"
+                className="inline-flex items-center gap-2 rounded-xl bg-signal-500 px-4 py-2.5 text-sm font-semibold text-navy-950 transition hover:bg-signal-600 focus-visible:ring-2 focus-visible:ring-signal-500/70 focus-visible:ring-offset-2 focus-visible:ring-offset-navy-950 focus-visible:outline-none"
+              >
+                Find trains
+                <ArrowRight aria-hidden="true" className="size-4" />
+              </Link>
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-white transition hover:border-white/30 hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-signal-500/70 focus-visible:ring-offset-2 focus-visible:ring-offset-navy-950 focus-visible:outline-none"
+              >
+                View dashboard
+              </Link>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Brand + link columns */}
+        <div className="mt-14 grid gap-12 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr] lg:gap-10">
           <motion.div variants={rise} className="sm:col-span-2 lg:col-span-1">
-            <Logo markClassName="size-10" textClassName="text-2xl" />
+            <Logo
+              markClassName="size-10"
+              textClassName="text-2xl"
+              tagline="Tickets · Routes · Journeys"
+            />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-navy-300">
               Search routes, compare schedules and book train tickets across
               Bangladesh — fares shown in Bangladeshi Taka.
@@ -143,38 +195,63 @@ export function SiteFooter() {
                 <li key={name}>
                   <a
                     href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     aria-label={`RailConnect on ${name}`}
-                    className="flex size-10 items-center justify-center rounded-full border border-white/15 text-navy-300 transition hover:-translate-y-0.5 hover:border-signal-500 hover:bg-signal-500 hover:text-navy-950 focus-visible:ring-2 focus-visible:ring-signal-500/60 focus-visible:outline-none"
+                    className="group flex size-10 items-center justify-center rounded-full border border-white/15 text-navy-300 transition hover:-translate-y-0.5 hover:border-signal-500 hover:bg-signal-500 hover:text-navy-950 focus-visible:ring-2 focus-visible:ring-signal-500/60 focus-visible:outline-none"
                   >
-                    <Glyph className="size-4.5" />
+                    <Glyph className="size-4" />
                   </a>
                 </li>
               ))}
             </ul>
 
-            <p className="mt-6 flex items-center gap-2 text-sm text-navy-400">
-              <MapPin aria-hidden="true" className="size-4" />
-              Dhaka, Bangladesh
-            </p>
+            <div className="mt-6 space-y-2 text-sm text-navy-400">
+              <a
+                href="mailto:support@railconnect.bd"
+                className="flex items-center gap-2 transition hover:text-white"
+              >
+                <Mail aria-hidden="true" className="size-4" />
+                support@railconnect.bd
+              </a>
+              <p className="flex items-center gap-2">
+                <MapPin aria-hidden="true" className="size-4" />
+                Dhaka, Bangladesh
+              </p>
+            </div>
           </motion.div>
 
-          {/* Link columns */}
           {columns.map((column) => (
             <motion.div key={column.title} variants={rise}>
-              <h2 className="text-sm font-semibold tracking-tight text-white">
+              <h2 className="text-xs font-semibold tracking-[0.16em] text-navy-400 uppercase">
                 {column.title}
               </h2>
               <ul className="mt-4 space-y-3">
-                {column.links.map((link) => (
-                  <li key={link.label}>
-                    <a
-                      href={link.href}
-                      className="inline-block text-sm text-navy-300 transition duration-200 hover:translate-x-1 hover:text-white"
-                    >
-                      {link.label}
-                    </a>
-                  </li>
-                ))}
+                {column.links.map((link) => {
+                  const isInternal = link.href.startsWith("/")
+                  const linkClass =
+                    "inline-flex items-center gap-1 text-sm text-navy-300 transition duration-200 hover:translate-x-1 hover:text-white"
+
+                  return (
+                    <li key={link.label}>
+                      {isInternal ? (
+                        <Link href={link.href} className={linkClass}>
+                          {link.label}
+                        </Link>
+                      ) : (
+                        <a
+                          href={link.href}
+                          className={linkClass}
+                          {...(link.href.startsWith("http")
+                            ? { target: "_blank", rel: "noopener noreferrer" }
+                            : {})}
+                        >
+                          {link.label}
+                        </a>
+                      )}
+                    </li>
+                  )
+                })}
               </ul>
             </motion.div>
           ))}
@@ -187,15 +264,16 @@ export function SiteFooter() {
         >
           <p>© 2026 RailConnect. All rights reserved.</p>
           <p className="sm:text-center">
-            Fares in BDT · Payments via SSLCommerz
+            Fares in BDT · Payments secured by SSLCommerz
           </p>
           <a
             href="https://commons.wikimedia.org/wiki/File:3029_with_down_702_Subarna_Express.jpg"
             target="_blank"
             rel="noopener noreferrer"
-            className="transition hover:text-navy-300 sm:text-right"
+            className="inline-flex items-center gap-1 transition hover:text-navy-300 sm:justify-end"
           >
             Hero photo: Mahir 2502 · CC BY-SA 4.0
+            <ArrowUpRight aria-hidden="true" className="size-3" />
           </a>
         </motion.div>
       </motion.div>

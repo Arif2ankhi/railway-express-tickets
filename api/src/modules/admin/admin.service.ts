@@ -4,7 +4,7 @@ import {
   type BookingStatus,
 } from "../booking/booking.model.ts";
 
-export interface BookingStats {
+export interface BookingSummary {
   totalBookings: number;
   totalPassengers: number;
   confirmedBookings: number;
@@ -13,36 +13,36 @@ export interface BookingStats {
   revenueMinor: number;
 }
 
-export interface TrainBookingStats {
+export interface TrainBookingSummary {
   trainId: string;
   bookings: number;
   passengers: number;
 }
 
-export interface RecentBookingStats {
+export interface RecentBookingSummary {
   bookingReference: string | null;
   status: BookingStatus;
   quantity: number;
   createdAt: string;
 }
 
-export interface DashboardStats {
-  bookings: BookingStats;
-  topTrains: TrainBookingStats[];
-  recentBookings: RecentBookingStats[];
+export interface DashboardSummary {
+  bookings: BookingSummary;
+  topTrains: TrainBookingSummary[];
+  recentBookings: RecentBookingSummary[];
 }
 
-interface DashboardStatsFacet {
-  totals: BookingStats[];
+interface DashboardSummaryFacet {
+  totals: BookingSummary[];
   topTrains: Array<{
     _id: ObjectId;
     bookings: number;
     passengers: number;
   }>;
-  recentBookings: RecentBookingStats[];
+  recentBookings: RecentBookingSummary[];
 }
 
-const emptyTotals: BookingStats = {
+const emptyTotals: BookingSummary = {
   totalBookings: 0,
   totalPassengers: 0,
   confirmedBookings: 0,
@@ -51,9 +51,9 @@ const emptyTotals: BookingStats = {
   revenueMinor: 0,
 };
 
-const loadDashboardStats = async (): Promise<DashboardStats> => {
+const loadDashboardSummary = async (): Promise<DashboardSummary> => {
   const [facet] = await bookingCollection
-    .aggregate<DashboardStatsFacet>([
+    .aggregate<DashboardSummaryFacet>([
       {
         $facet: {
           totals: [
@@ -131,5 +131,5 @@ const loadDashboardStats = async (): Promise<DashboardStats> => {
 };
 
 export default {
-  loadDashboardStats,
+  loadDashboardSummary,
 };

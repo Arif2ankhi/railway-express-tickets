@@ -123,4 +123,9 @@ bookingRouter.get(
 //   res.send(result);
 // });
 
-bookingRouter.get("/:bookingId", requireRole("passenger", "operator", "admin"), requireAuth, bookingController.getBookingById);
+bookingRouter.get(
+  "/:bookingId",
+  requireAuth,
+  requireRole("passenger", "operator", "admin"),
+  bookingController.getBookingById
+);
