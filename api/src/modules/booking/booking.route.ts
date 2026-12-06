@@ -11,4 +11,11 @@ bookingRouter.post(
   bookingController.createBooking,
 );
 
+bookingRouter.get(
+  "/",
+  requireAuth,
+  requireRole("operator", "admin"),
+  bookingController.getBookingsByTrain,
+);
+
 bookingRouter.get("/:bookingId", requireAuth, bookingController.getBookingById);

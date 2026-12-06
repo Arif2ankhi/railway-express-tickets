@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ArrowRight, Eye, Pencil, Plus, Trash2 } from "lucide-react"
+import { ArrowRight, Eye, Pencil, Plus, Ticket, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
@@ -115,6 +115,19 @@ export default async function DashboardTrainsPage() {
                     </TableCell>
                     <TableCell className="pr-4">
                       <div className="flex items-center justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          title={`View tickets for ${train.name}`}
+                          aria-label={`View tickets for ${train.name}`}
+                          render={
+                            <Link
+                              href={`/dashboard/trains/${train._id}/tickets`}
+                            />
+                          }
+                        >
+                          <Ticket aria-hidden="true" />
+                        </Button>
                         <Button
                           type="button"
                           variant="ghost"

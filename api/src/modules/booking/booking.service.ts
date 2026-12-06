@@ -55,6 +55,13 @@ const createBooking = async (
   return { ok: true, booking: { ...booking, _id: result.insertedId } };
 };
 
+const loadBookingsForTrain = async (trainId: string): Promise<Booking[]> => {
+  const cursor = bookingCollection
+    .find({ trainId: new ObjectId(trainId) })
+    .sort({ createdAt: -1 });
+  return cursor.toArray();
+};
+
 const loadBookingForUser = async (
   bookingId: string,
   actor: AuthUser,
@@ -79,5 +86,6 @@ const loadBookingForUser = async (
 
 export default {
   createBooking,
+  loadBookingsForTrain,
   loadBookingForUser,
 };
