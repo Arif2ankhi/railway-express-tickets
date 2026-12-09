@@ -118,6 +118,7 @@ export default async function DashboardTrainsPage() {
                         <Button
                           variant="ghost"
                           size="icon-sm"
+                          nativeButton={false}
                           title={`View tickets for ${train.name}`}
                           aria-label={`View tickets for ${train.name}`}
                           render={

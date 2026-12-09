@@ -1,2 +1,9 @@
 node_modules
 .env
+.env
+api/.env
+**/.env
+
+.env
+api/.env
+**/.env
