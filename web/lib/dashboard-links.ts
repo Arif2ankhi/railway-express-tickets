@@ -1,5 +1,6 @@
 import {
   ClipboardList,
+  MessageCircle,
   Search,
   Ticket,
   TrainFront,
@@ -30,6 +31,12 @@ export const dashboardLinks: Record<Role, DashboardLink[]> = {
       href: "/dashboard/my-bookings",
       icon: Ticket,
     },
+    {
+      title: "Assistant",
+      description: "Ask questions about trains, fares and bookings.",
+      href: "/dashboard/chat",
+      icon: MessageCircle,
+    },
   ],
   operator: [
     {
@@ -43,6 +50,12 @@ export const dashboardLinks: Record<Role, DashboardLink[]> = {
       description: "Review bookings across the network.",
       href: "/dashboard/bookings",
       icon: ClipboardList,
+    },
+    {
+      title: "Assistant",
+      description: "Ask questions about trains, fares and bookings.",
+      href: "/dashboard/chat",
+      icon: MessageCircle,
     },
   ],
   admin: [
@@ -63,6 +76,12 @@ export const dashboardLinks: Record<Role, DashboardLink[]> = {
       description: "Create staff accounts and change user roles.",
       href: "/dashboard/users",
       icon: Users,
+    },
+    {
+      title: "Assistant",
+      description: "Ask questions about trains, fares and bookings.",
+      href: "/dashboard/chat",
+      icon: MessageCircle,
     },
   ],
 }
@@ -85,6 +104,7 @@ export const dashboardRouteAccess: Record<string, Role[]> = {
   "/dashboard/trains": ["operator", "admin"],
   "/dashboard/bookings": ["operator", "admin"],
   "/dashboard/users": ["admin"],
+  "/dashboard/chat": ["passenger", "operator", "admin"],
 }
 
 export function canAccessDashboardRoute(role: Role, href: string) {
