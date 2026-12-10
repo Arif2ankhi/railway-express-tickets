@@ -54,25 +54,51 @@ const readSessionToken = (req: Request): string | undefined => {
 const unauthorized = (res: Response, message: string) =>
   res.status(401).json({ error: { code: "UNAUTHENTICATED", message } });
 
-export const requireAuth = async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const token = readSessionToken(req);
-    if (!token) return unauthorized(res, "Authentication required.");
+export type SessionLookup =
+  | { ok: true; user: AuthUser }
+  | { ok: false; message: string };
 
-    const session = await db
-      .collection<SessionDoc>("session")
-      .findOne({ token, expiresAt: { $gt: new Date() } });
-    if (!session) return unauthorized(res, "Session is invalid or expired.");
+export const loadSessionUser = async (req: Request): Promise<SessionLookup> => {
+  const token = readSessionToken(req);
+  if (!token) return { ok: false, message: "Authentication required." };
 
-    const user = await db.collection<UserDoc>("user").findOne({ _id: session.userId });
-    if (!user) return unauthorized(res, "Session user no longer exists.");
+  const session = await db
+    .collection<SessionDoc>("session")
+    .findOne({ token, expiresAt: { $gt: new Date() } });
+  if (!session) return { ok: false, message: "Session is invalid or expired." };
 
-    req.user = {
+  const user = await db.collection<UserDoc>("user").findOne({ _id: session.userId });
+  if (!user) return { ok: false, message: "Session user no longer exists." };
+
+  return {
+    ok: true,
+    user: {
       id: user._id.toHexString(),
       email: user.email,
       name: user.name,
       role: user.role ?? "passenger",
-    };
+    },
+  };
+};
+
+export const requireAuth = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const lookup = await loadSessionUser(req);
+    if (!lookup.ok) return unauthorized(res, lookup.message);
+
+    req.user = lookup.user;
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+};
+
+// Attaches the session user when present. Public routes can stay public while
+// still personalizing responses for signed-in users.
+export const attachUser = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const lookup = await loadSessionUser(req);
+    if (lookup.ok) req.user = lookup.user;
     return next();
   } catch (error) {
     return next(error);

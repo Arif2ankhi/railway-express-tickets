@@ -47,6 +47,44 @@ const getBookingsByTrain = async (req: Request, res: Response) => {
   });
 };
 
+const BOOKING_STATUSES = ["PENDING_PAYMENT", "CONFIRMED", "PAID_UNCONFIRMED"] as const;
+
+type BookingStatusFilter = (typeof BOOKING_STATUSES)[number];
+
+const getMyBookings = async (req: Request, res: Response) => {
+  if (!req.user) {
+    return res
+      .status(401)
+      .json({ error: { code: "UNAUTHENTICATED", message: "Authentication required." } });
+  }
+
+  const statusRaw = typeof req.query.status === "string" ? req.query.status.trim() : "";
+  const status = BOOKING_STATUSES.find((value) => value === statusRaw) as
+    | BookingStatusFilter
+    | undefined;
+
+  if (statusRaw && !status) {
+    return res.status(400).json({
+      error: { code: "VALIDATION_ERROR", message: "Unknown booking status filter." },
+    });
+  }
+
+  const pageRaw = Number(req.query.page ?? 1);
+  const page = Number.isFinite(pageRaw) ? pageRaw : 1;
+
+  const result = await bookingService.paginateBookingsForUser(req.user.id, { status, page });
+
+  return res.json({
+    data: result.bookings,
+    meta: {
+      page: result.page,
+      pageSize: result.pageSize,
+      total: result.total,
+      totalPages: result.totalPages,
+    },
+  });
+};
+
 const getBookingById = async (req: Request, res: Response) => {
   if (!req.user) {
     return res
@@ -71,5 +109,6 @@ const getBookingById = async (req: Request, res: Response) => {
 export default {
   createBooking,
   getBookingsByTrain,
+  getMyBookings,
   getBookingById,
 };

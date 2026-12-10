@@ -1,66 +1,35 @@
-import { GoogleGenAI } from "@google/genai";
 import { Router } from "express";
-import { getGeminiKey } from "../../config/env.ts";
-import { setTimeout } from "node:timers/promises";
-
+import { attachUser } from "../identity/auth.middleware.ts";
+import { reply } from "./chat.service.ts";
 
 export const chatRouter = Router();
 
-const env = getGeminiKey();
+// Public route: anonymous users get FAQ answers, signed-in users additionally
+// get their own booking/payment data through the assistant's tools.
+chatRouter.post(["/general", "/messages"], attachUser, async (req, res) => {
+  const message = typeof req.body?.message === "string"
+    ? req.body.message.trim()
+    : typeof req.body?.chat === "string"
+      ? req.body.chat.trim()
+      : "";
+  const previousInteractionId =
+    typeof req.body?.previousInteractionId === "string" ? req.body.previousInteractionId : undefined;
 
-const ai = new GoogleGenAI({apiKey: env.gemini_api_key})
-const model = env.gemini_model ?? 'gemini-2.5-flash'
+  if (!message) {
+    res.status(400).send({ message: "Chat message is required." });
+    return;
+  }
 
-chatRouter.get('/general', async(req, res) =>{
+  if (message.length > 1000) {
+    res.status(400).send({ message: "Please keep your message under 1000 characters." });
+    return;
+  }
 
-    const interactions = await ai.interactions.create({
-      model,
-      input: 'Explain in one line how tomato become red'
-    })
-
-    console.log(interactions.output_text);
-
-    res.send({
-        mesage: interactions.output_text
-    })
-} )
-
-chatRouter.post('/general', async (req, res) => {
-    const chat = typeof req.body?.chat === 'string' ? req.body.chat.trim() : ''
-
-    if (!chat) {
-        res.status(400).send({ message: 'Chat message is required.' })
-        return
-    }
-
-    try {
-        const interactions = await ai.interactions.create({
-            model,
-            input: chat
-        })
-
-        res.send({ message: interactions.output_text })
-    } catch (error) {
-        console.error('Chat request failed:', error)
-        res.status(502).send({ message: 'The assistant is unavailable right now.' })
-    }
-})
-
-chatRouter.get('/stream', async(req, res) =>{
-    res.setHeader("Content-Type", "text/plain");
-
-   
-  const stream = await ai.interactions.create({
-      model,
-      input: 'Explain in one line Why Potatoes fries is not good for health',
-      stream: true
-    })
-
-    for await (const event of stream) {
-  console.log(event);
-}
-  
-    console.log('Streaming completed!');
-    res.send();
-
-})
+  try {
+    const answer = await reply({ message, user: req.user, previousInteractionId });
+    res.send(answer);
+  } catch (error) {
+    console.error("Chat request failed:", error);
+    res.status(502).send({ message: "The assistant is unavailable right now." });
+  }
+});

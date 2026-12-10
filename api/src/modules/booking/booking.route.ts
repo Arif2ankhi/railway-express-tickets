@@ -19,6 +19,14 @@ bookingRouter.get(
   bookingController.getBookingsByTrain
 );
 
+// Must stay above "/:bookingId" so "mine" is not treated as an id.
+bookingRouter.get(
+  "/mine",
+  requireAuth,
+  requireRole("passenger"),
+  bookingController.getMyBookings
+);
+
 // bookingRouter.get("/agg", requireRole('admin'), async (req, res) => {
 //   // const pipeline = [
 
