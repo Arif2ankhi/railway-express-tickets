@@ -1,3 +1,4 @@
+import "server-only"
 import { ObjectId, type Document, type Filter } from "mongodb"
 import { db } from "@/lib/db"
 import { normalizeRole, type Role } from "@/lib/dashboard-links"
@@ -44,7 +45,7 @@ export async function listUsers(): Promise<DashboardUser[]> {
   }))
 }
 
-export async function setUserRole(userId: string, role: Role) {
+function userIdFilter(userId: string) {
   const ids: Array<string | ObjectId> = [userId]
 
   // Better Auth may store the user _id as either a string or an ObjectId.
@@ -52,12 +53,26 @@ export async function setUserRole(userId: string, role: Role) {
     ids.push(new ObjectId(userId))
   }
 
-  const result = await users.updateOne(
-    { _id: { $in: ids } } as Filter<Document>,
-    {
-      $set: { role, updatedAt: new Date() },
-    }
-  )
+  return { _id: { $in: ids } } as Filter<Document>
+}
+
+export async function getUserRole(userId: string): Promise<Role | null> {
+  const doc = await users.findOne(userIdFilter(userId), {
+    projection: { role: 1 },
+  })
+
+  if (!doc) return null
+  return normalizeRole(typeof doc.role === "string" ? doc.role : null)
+}
+
+export async function countAdmins() {
+  return users.countDocuments({ role: "admin" })
+}
+
+export async function setUserRole(userId: string, role: Role) {
+  const result = await users.updateOne(userIdFilter(userId), {
+    $set: { role, updatedAt: new Date() },
+  })
 
   return result.matchedCount > 0
 }

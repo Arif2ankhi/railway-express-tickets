@@ -38,13 +38,24 @@ const getBookingsByTrain = async (req: Request, res: Response) => {
       .json({ error: { code: "VALIDATION_ERROR", message: "trainId must be a valid id." } });
   }
 
-  const bookings = await bookingService.loadBookingsForTrain(trainId);
+  const bookings = await bookingService.loadBookingsForTrain(trainId, req.user);
   return res.json({
     data: bookings.map(({ _id, ...booking }) => ({
       id: _id?.toHexString(),
       ...booking,
     })),
   });
+};
+
+const getAllBookings = async (req: Request, res: Response) => {
+  if (!req.user) {
+    return res
+      .status(401)
+      .json({ error: { code: "UNAUTHENTICATED", message: "Authentication required." } });
+  }
+
+  const bookings = await bookingService.loadAllBookingsForStaff(req.user);
+  return res.json({ data: bookings });
 };
 
 const BOOKING_STATUSES = ["PENDING_PAYMENT", "CONFIRMED", "PAID_UNCONFIRMED"] as const;
@@ -109,6 +120,7 @@ const getBookingById = async (req: Request, res: Response) => {
 export default {
   createBooking,
   getBookingsByTrain,
+  getAllBookings,
   getMyBookings,
   getBookingById,
 };

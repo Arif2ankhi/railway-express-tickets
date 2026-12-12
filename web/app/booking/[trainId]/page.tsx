@@ -5,6 +5,7 @@ import { ArrowLeft, CalendarDays, Ticket, Users } from "lucide-react"
 import { BookingForm } from "@/components/booking/booking-form"
 import { getSession } from "@/lib/auth-session"
 import { formatBdt } from "@/lib/stations"
+import { getTrains } from "@/lib/trains"
 
 export const metadata: Metadata = {
   title: "Booking | RailConnect",
@@ -78,20 +79,42 @@ export default async function BookingPage({
     )
   }
 
-  const name = first(query.name) ?? "Selected train"
-  const number = first(query.number) ?? ""
-  const from = first(query.from) ?? ""
-  const to = first(query.to) ?? ""
   const date = first(query.date) ?? ""
   const requestedPassengers = Number(first(query.passengers))
   const quantity =
     Number.isInteger(requestedPassengers) && requestedPassengers >= 1
       ? Math.min(6, requestedPassengers)
       : 1
-  const fare = Number(first(query.fare))
-  const requestedSeats = Number(first(query.seats))
-  const hasSeats = Number.isInteger(requestedSeats) && requestedSeats >= 0
-  const seatsLeft = hasSeats ? requestedSeats : 6
+
+  // Train details come from the API, never from tamperable query params.
+  const trains = await getTrains()
+  const train = trains.find((item) => item._id === trainId)
+
+  if (!train) {
+    return (
+      <main className="min-h-[calc(100svh-4rem)] bg-slate-100">
+        <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+          <Link
+            href="/search"
+            className="inline-flex items-center gap-1.5 text-sm text-slate-600 transition hover:text-navy-950 focus-visible:ring-3 focus-visible:ring-signal-500/40 focus-visible:outline-none"
+          >
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            Back to search
+          </Link>
+          <p className="mt-6 rounded-xl border border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-600">
+            This train could not be found.
+          </p>
+        </div>
+      </main>
+    )
+  }
+
+  const name = train.name
+  const number = train.number
+  const from = train.origin
+  const to = train.destination
+  const fare = train.fare.amountMinor
+  const seatsLeft = Math.max(train.capacity - train.confirmedCount, 0)
 
   const backParams = new URLSearchParams()
   if (from) backParams.set("from", from)
@@ -144,13 +167,11 @@ export default async function BookingPage({
               <Users aria-hidden="true" className="size-4 text-slate-400" />
               {quantity} passenger{quantity === 1 ? "" : "s"}
             </span>
-            {hasSeats ? (
-              <span className="inline-flex items-center gap-1.5">
-                <Ticket aria-hidden="true" className="size-4 text-slate-400" />
-                {seatsLeft} seat{seatsLeft === 1 ? "" : "s"} left
-              </span>
-            ) : null}
-            {Number.isFinite(fare) && fare > 0 ? (
+            <span className="inline-flex items-center gap-1.5">
+              <Ticket aria-hidden="true" className="size-4 text-slate-400" />
+              {seatsLeft} seat{seatsLeft === 1 ? "" : "s"} left
+            </span>
+            {fare > 0 ? (
               <span>Fare {formatBdt(fare / 100)} per ticket</span>
             ) : null}
           </div>
@@ -169,7 +190,7 @@ export default async function BookingPage({
             trainId={trainId}
             initialQuantity={quantity}
             defaultPassengerName={session.user.name}
-            fare={Number.isFinite(fare) ? fare : 0}
+            fare={fare}
             seatsLeft={seatsLeft}
           />
         </section>

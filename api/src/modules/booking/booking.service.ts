@@ -1,4 +1,5 @@
 import type { AuthUser } from "../identity/auth.middleware.ts";
+import trainService from "../train/train.service.ts";
 import { trainCollection, type Train } from "../train/train.model.ts";
 import { bookingCollection, type Booking } from "./booking.model.ts";
 import type { CreateBookingInput } from "./booking.validation.ts";
@@ -55,7 +56,14 @@ const createBooking = async (
   return { ok: true, booking: { ...booking, _id: result.insertedId } };
 };
 
-const loadBookingsForTrain = async (trainId: string): Promise<Booking[]> => {
+const loadBookingsForTrain = async (
+  trainId: string,
+  actor: AuthUser,
+): Promise<Booking[]> => {
+  const train = await trainCollection.findOne({ _id: new ObjectId(trainId) });
+  // Operators only see bookings for trains they created; admins see all.
+  if (!train || !trainService.canManageTrain(train, actor)) return [];
+
   const cursor = bookingCollection
     .find({ trainId: new ObjectId(trainId) })
     .sort({ createdAt: -1 });
@@ -75,12 +83,17 @@ const loadBookingForUser = async (
     return { ok: false, status: 404, code: "NOT_FOUND", message: "Booking not found." };
   }
 
-  // Passengers can only read their own bookings; staff can read all.
-  if (actor.role === "passenger" && booking.userId !== actor.id) {
+  const train = await trainCollection.findOne({ _id: booking.trainId });
+
+  // Passengers only read their own bookings; operators only their own trains.
+  const forbidden =
+    (actor.role === "passenger" && booking.userId !== actor.id) ||
+    (actor.role === "operator" && (!train || !trainService.canManageTrain(train, actor)));
+
+  if (forbidden) {
     return { ok: false, status: 404, code: "NOT_FOUND", message: "Booking not found." };
   }
 
-  const train = await trainCollection.findOne({ _id: booking.trainId });
   return { ok: true, booking, train };
 };
 
@@ -126,6 +139,34 @@ const toBookingView = (booking: Booking, train: Train | null): BookingView => ({
     : null,
 });
 
+// Staff list: admins see every booking, operators only their own trains.
+const loadAllBookingsForStaff = async (actor: AuthUser): Promise<BookingView[]> => {
+  const filter: Filter<Booking> = {};
+
+  if (actor.role === "operator") {
+    if (!ObjectId.isValid(actor.id)) return [];
+
+    const owned = await trainCollection
+      .find({ createdBy: new ObjectId(actor.id) }, { projection: { _id: 1 } })
+      .toArray();
+
+    if (owned.length === 0) return [];
+    filter.trainId = { $in: owned.map((train) => train._id!) };
+  }
+
+  const bookings = await bookingCollection.find(filter).sort({ createdAt: -1 }).toArray();
+  if (bookings.length === 0) return [];
+
+  const trains = await trainCollection
+    .find({ _id: { $in: bookings.map((booking) => booking.trainId) } })
+    .toArray();
+  const trainsById = new Map(trains.map((train) => [train._id!.toHexString(), train]));
+
+  return bookings.map((booking) =>
+    toBookingView(booking, trainsById.get(booking.trainId.toHexString()) ?? null),
+  );
+};
+
 const loadLatestBookingForUser = async (userId: string): Promise<BookingView | null> => {
   const booking = await bookingCollection.findOne({ userId }, { sort: { createdAt: -1 } });
   if (!booking) return null;
@@ -164,12 +205,15 @@ const loadBookingViewByReference = async (
   // Same answer for "does not exist" and "belongs to someone else".
   if (!booking) return { ok: false, message: "No booking found with that reference." };
 
-  const isStaff = actor.role === "admin" || actor.role === "operator";
-  if (!isStaff && booking.userId !== actor.id) {
+  const train = await trainCollection.findOne({ _id: booking.trainId });
+  const forbidden =
+    (actor.role === "passenger" && booking.userId !== actor.id) ||
+    (actor.role === "operator" && (!train || !trainService.canManageTrain(train, actor)));
+
+  if (forbidden) {
     return { ok: false, message: "No booking found with that reference." };
   }
 
-  const train = await trainCollection.findOne({ _id: booking.trainId });
   return { ok: true, booking: toBookingView(booking, train) };
 };
 
@@ -232,6 +276,7 @@ const paginateBookingsForUser = async (
 export default {
   createBooking,
   loadBookingsForTrain,
+  loadAllBookingsForStaff,
   loadBookingForUser,
   loadLatestBookingForUser,
   listBookingsForUser,

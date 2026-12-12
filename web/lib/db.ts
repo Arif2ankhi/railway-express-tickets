@@ -1,3 +1,4 @@
+import "server-only"
 import { MongoClient } from "mongodb"
 
 const globalForMongo = globalThis as unknown as {

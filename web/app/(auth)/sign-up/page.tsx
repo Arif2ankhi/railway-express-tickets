@@ -16,6 +16,9 @@ export default async function SignUpPage({
 }) {
   const { next: rawNext } = await searchParams
   const next = safeNextPath(rawNext)
+  const googleEnabled = Boolean(
+    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+  )
 
   return (
     <AuthShell
@@ -35,7 +38,7 @@ export default async function SignUpPage({
         </p>
       }
     >
-      <SignUpForm next={next} />
+      <SignUpForm next={next} googleEnabled={googleEnabled} />
     </AuthShell>
   )
 }

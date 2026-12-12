@@ -1,6 +1,16 @@
 import Markdown, { type Components } from "react-markdown"
 import remarkGfm from "remark-gfm"
 
+// Only allow normal web/mail links and in-page anchors from model output.
+function safeUrlTransform(url: string) {
+  const value = url.trim()
+
+  if (/^(https?:|mailto:)/i.test(value)) return value
+  if (value.startsWith("/") || value.startsWith("#")) return value
+
+  return ""
+}
+
 const components: Components = {
   p: ({ children }) => <p className="leading-relaxed">{children}</p>,
   ul: ({ children }) => (
@@ -18,7 +28,7 @@ const components: Components = {
     <a
       href={href}
       target="_blank"
-      rel="noreferrer"
+      rel="noopener noreferrer"
       className="underline underline-offset-2"
     >
       {children}
@@ -69,7 +79,11 @@ const components: Components = {
 export function ChatMarkdown({ content }: { content: string }) {
   return (
     <div className="space-y-2 break-words">
-      <Markdown remarkPlugins={[remarkGfm]} components={components}>
+      <Markdown
+        remarkPlugins={[remarkGfm]}
+        urlTransform={safeUrlTransform}
+        components={components}
+      >
         {content}
       </Markdown>
     </div>

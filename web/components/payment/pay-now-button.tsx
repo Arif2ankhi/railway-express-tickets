@@ -3,6 +3,21 @@
 import { useState } from "react"
 import { toastError } from "@/lib/toast"
 
+function isGatewayUrl(value: unknown): value is string {
+  if (typeof value !== "string") return false
+
+  try {
+    const url = new URL(value)
+    return (
+      url.protocol === "https:" &&
+      (url.hostname === "sslcommerz.com" ||
+        url.hostname.endsWith(".sslcommerz.com"))
+    )
+  } catch {
+    return false
+  }
+}
+
 export function PayNowButton({ bookingId }: { bookingId: string }) {
   const [isLoading, setIsLoading] = useState(false)
 
@@ -21,7 +36,7 @@ export function PayNowButton({ bookingId }: { bookingId: string }) {
         error?: { message?: string }
       } | null
 
-      if (!response.ok || !result?.url) {
+      if (!response.ok || !isGatewayUrl(result?.url)) {
         toastError(
           "Payment could not start",
           result?.error?.message ?? `Booking ${bookingId} could not be paid.`

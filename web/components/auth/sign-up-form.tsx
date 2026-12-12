@@ -12,8 +12,15 @@ import { authClient } from "@/lib/auth-client"
 import { toastError, toastSuccess } from "@/lib/toast"
 
 const MAX_IMAGE_BYTES = 1024 * 1024
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"]
 
-export function SignUpForm({ next }: { next?: string }) {
+export function SignUpForm({
+  next,
+  googleEnabled = false,
+}: {
+  next?: string
+  googleEnabled?: boolean
+}) {
   const router = useRouter()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [image, setImage] = useState<string | null>(null)
@@ -24,8 +31,8 @@ export function SignUpForm({ next }: { next?: string }) {
     const file = event.target.files?.[0]
     if (!file) return
 
-    if (!file.type.startsWith("image/")) {
-      setImageError("Choose an image file.")
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setImageError("Choose a JPG, PNG or WebP image.")
       event.target.value = ""
       return
     }
@@ -73,13 +80,17 @@ export function SignUpForm({ next }: { next?: string }) {
 
   return (
     <div className="space-y-6">
-      <GoogleButton disabled={pending} callbackURL={next ?? "/dashboard"} />
+      {googleEnabled ? (
+        <>
+          <GoogleButton disabled={pending} callbackURL={next ?? "/dashboard"} />
 
-      <div className="flex items-center gap-3 text-[11px] font-medium tracking-wide text-navy-400 uppercase">
-        <span className="h-px flex-1 bg-navy-600/20" />
-        or sign up with email
-        <span className="h-px flex-1 bg-navy-600/20" />
-      </div>
+          <div className="flex items-center gap-3 text-[11px] font-medium tracking-wide text-navy-400 uppercase">
+            <span className="h-px flex-1 bg-navy-600/20" />
+            or sign up with email
+            <span className="h-px flex-1 bg-navy-600/20" />
+          </div>
+        </>
+      ) : null}
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <FormField label="Full name" htmlFor="name">
@@ -148,7 +159,7 @@ export function SignUpForm({ next }: { next?: string }) {
               id="image"
               name="image"
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               onChange={handleImageChange}
               className="sr-only"
             />

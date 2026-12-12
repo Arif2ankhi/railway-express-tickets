@@ -71,6 +71,44 @@ export type MyBookingsResult = {
   meta: MyBookingsMeta
 }
 
+export type StaffBooking = {
+  id: string
+  bookingReference: string | null
+  status: BookingSummary["status"]
+  quantity: number
+  passengers: string[]
+  totalPaid: { amountMinor: number; currency: string } | null
+  bookingTransactionId: string
+  confirmedAt: string | null
+  createdAt: string
+  train: {
+    name: string
+    number: string
+    origin: string
+    destination: string
+    departureTime: string
+    arrivalTime: string
+  } | null
+}
+
+export async function getAllBookings(): Promise<StaffBooking[]> {
+  try {
+    const cookie = (await headers()).get("cookie") ?? ""
+
+    const response = await fetch(`${apiUrl}/api/v1/bookings/all`, {
+      cache: "no-store",
+      headers: { cookie },
+    })
+
+    if (!response.ok) return []
+
+    const payload = (await response.json()) as { data?: StaffBooking[] }
+    return payload.data ?? []
+  } catch {
+    return []
+  }
+}
+
 export async function getMyBookings(params: {
   status?: BookingSummary["status"]
   page?: number

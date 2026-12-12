@@ -10,7 +10,13 @@ import { Input } from "@/components/ui/input"
 import { authClient } from "@/lib/auth-client"
 import { toastError, toastSuccess } from "@/lib/toast"
 
-export function SignInForm({ next }: { next?: string }) {
+export function SignInForm({
+  next,
+  googleEnabled = false,
+}: {
+  next?: string
+  googleEnabled?: boolean
+}) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
 
@@ -39,17 +45,21 @@ export function SignInForm({ next }: { next?: string }) {
 
   return (
     <div className="space-y-6">
-      <GoogleButton
-        disabled={pending}
-        label="Sign in with Google"
-        callbackURL={next ?? "/dashboard"}
-      />
+      {googleEnabled ? (
+        <>
+          <GoogleButton
+            disabled={pending}
+            label="Sign in with Google"
+            callbackURL={next ?? "/dashboard"}
+          />
 
-      <div className="flex items-center gap-3 text-[11px] font-medium tracking-wide text-navy-400 uppercase">
-        <span className="h-px flex-1 bg-navy-600/20" />
-        or sign in with email
-        <span className="h-px flex-1 bg-navy-600/20" />
-      </div>
+          <div className="flex items-center gap-3 text-[11px] font-medium tracking-wide text-navy-400 uppercase">
+            <span className="h-px flex-1 bg-navy-600/20" />
+            or sign in with email
+            <span className="h-px flex-1 bg-navy-600/20" />
+          </div>
+        </>
+      ) : null}
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <FormField label="Email" htmlFor="email">

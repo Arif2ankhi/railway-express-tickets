@@ -7,7 +7,6 @@ export async function GET(request: Request) {
 
   try {
     const upstream = await fetch(`${apiUrl}/api/v1/trains${search}`, {
-      headers: { cookie: request.headers.get("cookie") ?? "" },
       cache: "no-store",
     })
 

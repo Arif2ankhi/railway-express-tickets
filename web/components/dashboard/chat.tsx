@@ -137,6 +137,7 @@ export function Chat() {
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={handleKeyDown}
           rows={1}
+          maxLength={1000}
           placeholder="Ask about trains, bookings or fares…"
           aria-label="Message"
           className="max-h-40 min-h-11 flex-1 resize-none rounded-xl border border-navy-900/15 bg-white px-3.5 py-2.5 text-sm text-navy-950 placeholder:text-navy-400 focus-visible:ring-2 focus-visible:ring-signal-500 focus-visible:outline-none"

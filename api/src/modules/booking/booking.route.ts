@@ -27,6 +27,14 @@ bookingRouter.get(
   bookingController.getMyBookings
 );
 
+// Staff-wide list (operators are scoped to their own trains). Must stay above "/:bookingId".
+bookingRouter.get(
+  "/all",
+  requireAuth,
+  requireRole("operator", "admin"),
+  bookingController.getAllBookings
+);
+
 // bookingRouter.get("/agg", requireRole('admin'), async (req, res) => {
 //   // const pipeline = [
 

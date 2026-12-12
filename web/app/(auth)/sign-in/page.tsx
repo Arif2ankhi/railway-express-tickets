@@ -21,6 +21,9 @@ export default async function SignInPage({
 }) {
   const { next: rawNext } = await searchParams
   const next = safeNextPath(rawNext)
+  const googleEnabled = Boolean(
+    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+  )
   const session = await auth.api.getSession({ headers: await headers() })
 
   if (session) {
@@ -82,7 +85,7 @@ export default async function SignInPage({
         </p>
       }
     >
-      <SignInForm next={next} />
+      <SignInForm next={next} googleEnabled={googleEnabled} />
     </AuthShell>
   )
 }
