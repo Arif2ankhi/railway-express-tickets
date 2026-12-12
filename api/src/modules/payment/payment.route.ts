@@ -3,13 +3,16 @@ import { ObjectId } from "mongodb";
 import paymentController from "./payment.controller.ts";
 import SSLCommerzPayment from 'sslcommerz-lts';
 import 'dotenv/config';
+import { requireAuth, requireRole } from "../identity/auth.middleware.ts";
 import { bookingCollection } from "../booking/booking.model.ts";
 import { trainCollection } from "../train/train.model.ts";
 
 
 export const paymentRouter = Router();
 
-paymentRouter.get('/', paymentController.getAllPayments)
+// Full payment history is admin-only. Operators get the latest payment through
+// the assistant tool instead.
+paymentRouter.get('/', requireAuth, requireRole('admin'), paymentController.getAllPayments)
 
 
 const getSSLCz = () => {
@@ -23,7 +26,7 @@ const getSSLCz = () => {
 }
 
 
-paymentRouter.post('/init', async (req, res) =>{
+paymentRouter.post('/init', requireAuth, async (req, res) =>{
      const { bookingId } = req.body ?? {};
 
      if (typeof bookingId !== 'string' || !ObjectId.isValid(bookingId)) {
@@ -33,9 +36,16 @@ paymentRouter.post('/init', async (req, res) =>{
      }
 
      const booking = await bookingCollection.findOne({ _id: new ObjectId(bookingId) });
-     if (!booking) {
+     // Passengers can only pay for their own bookings; staff may start any.
+     if (!booking || (req.user?.role === 'passenger' && booking.userId !== req.user.id)) {
          return res.status(404).json({
              error: { code: 'NOT_FOUND', message: 'Booking not found.' },
+         });
+     }
+
+     if (booking.status !== 'PENDING_PAYMENT') {
+         return res.status(409).json({
+             error: { code: 'BOOKING_NOT_PAYABLE', message: 'This booking is not awaiting payment.' },
          });
      }
 
@@ -49,6 +59,13 @@ paymentRouter.post('/init', async (req, res) =>{
      // Fares are stored in minor units; SSLCommerz expects major units (BDT).
      const totalAmount = (train.fare.amountMinor * booking.quantity) / 100;
      const tranId = `txn_${crypto.randomUUID()}`;
+     const clientUrl = process.env.CLIENT_HOST_URL ?? 'http://localhost:3000';
+
+     // Bind the gateway transaction to this booking so the callback can be verified.
+     await bookingCollection.updateOne(
+         { _id: booking._id, status: 'PENDING_PAYMENT' },
+         { $set: { providerTransactionId: tranId, updatedAt: new Date().toISOString() } },
+     );
 
      console.log('payment init:', { bookingId, totalAmount, tranId });
 
@@ -58,7 +75,7 @@ paymentRouter.post('/init', async (req, res) =>{
         tran_id: tranId, // unique per init call
         success_url: `${process.env.SERVER_HOST_URL}/api/v1/payments/success`,
         fail_url:  `${process.env.SERVER_HOST_URL}/api/v1/payments/failure`,
-        cancel_url: 'http://localhost:3000/api/payments/result?outcome=cancel',
+        cancel_url: `${clientUrl}/api/payments/result?outcome=cancel`,
         ipn_url: `${process.env.SERVER_HOST_URL}/api/v1/payments/ipn`,
         shipping_method: 'Courier',
         product_name: 'Computer.',
@@ -102,37 +119,55 @@ paymentRouter.post('/init', async (req, res) =>{
 })
 
 const confirmBooking = async (body: Record<string, unknown>): Promise<boolean> => {
-    const bookingId = body.value_a ?? body.bookingId;
-    if (typeof bookingId !== 'string' || !ObjectId.isValid(bookingId)) {
+    const bookingId = body.value_a;
+    const valId = body.val_id;
+    const tranId = body.tran_id;
+
+    // Only gateway callbacks carrying a real, validated transaction are accepted.
+    if (
+        typeof bookingId !== 'string' ||
+        !ObjectId.isValid(bookingId) ||
+        typeof valId !== 'string' ||
+        typeof tranId !== 'string'
+    ) {
         return false;
-    }
-
-    // Gateway callbacks must be validated with SSLCommerz; server-to-server calls pass bookingId only.
-    if (body.value_a !== undefined) {
-        const valId = body.val_id;
-        if (typeof valId !== 'string') {
-            return false;
-        }
-
-        const validation = await getSSLCz().validate({ val_id: valId });
-        console.log('after validation', validation);
-        if (validation?.status !== 'VALID' && validation?.status !== 'VALIDATED') {
-            return false;
-        }
     }
 
     const booking = await bookingCollection.findOne({
         _id: new ObjectId(bookingId),
         status: 'PENDING_PAYMENT',
     });
-    const train = booking ? await trainCollection.findOne({ _id: booking.trainId }) : null;
+    if (!booking) {
+        return false;
+    }
 
-    if (!booking || !train) {
+    const validation = await getSSLCz().validate({ val_id: valId });
+    if (validation?.status !== 'VALID' && validation?.status !== 'VALIDATED') {
+        return false;
+    }
+
+    const train = await trainCollection.findOne({ _id: booking.trainId });
+    if (!train) {
         return false;
     }
 
     const now = new Date().toISOString();
     const amountMinor = train.fare.amountMinor * booking.quantity;
+    const paidAmount = Number(validation.amount);
+    const currency = String(validation.currency ?? '').toUpperCase();
+
+    // Pin the gateway result to this exact booking, transaction, and amount.
+    if (
+        validation.tran_id !== tranId ||
+        tranId !== booking.providerTransactionId ||
+        (validation.value_a !== undefined && validation.value_a !== bookingId) ||
+        !Number.isFinite(paidAmount) ||
+        Math.round(paidAmount * 100) !== amountMinor ||
+        (currency !== '' && currency !== 'BDT')
+    ) {
+        return false;
+    }
+
     const bookingReference = `RE${crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase()}`;
 
     const result = await bookingCollection.updateOne(

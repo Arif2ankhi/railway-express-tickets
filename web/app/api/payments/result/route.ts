@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server"
-import { ObjectId } from "mongodb"
 
 const apiUrl = process.env.API_URL ?? "http://localhost:5000"
 
@@ -9,15 +8,16 @@ const pageFor = (outcome: string | null) => {
   return "/payment/failure"
 }
 
-async function confirmBooking(bookingId: string): Promise<boolean> {
+async function confirmBooking(payload: URLSearchParams): Promise<boolean> {
   try {
     const response = await fetch(`${apiUrl}/api/v1/payments/success`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ bookingId }),
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: payload.toString(),
+      redirect: "manual",
       cache: "no-store",
     })
-    return response.ok
+    return response.status === 303
   } catch {
     return false
   }
@@ -38,13 +38,20 @@ export async function POST(request: Request) {
 
   const form = await request.formData().catch(() => null)
   const status = form?.get("status")
-  const bookingId = form?.get("value_a")
+  const payload = new URLSearchParams()
+
+  if (form) {
+    for (const [key, value] of form.entries()) {
+      if (typeof value === "string") payload.append(key, value)
+    }
+  }
 
   const confirmed =
     status === "VALID" &&
-    typeof bookingId === "string" &&
-    ObjectId.isValid(bookingId) &&
-    (await confirmBooking(bookingId))
+    payload.has("value_a") &&
+    payload.has("val_id") &&
+    payload.has("tran_id") &&
+    (await confirmBooking(payload))
 
   return NextResponse.redirect(
     new URL(pageFor(confirmed ? "success" : "failure"), request.url),

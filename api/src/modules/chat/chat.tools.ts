@@ -51,7 +51,7 @@ export const TOOL_DECLARATIONS = [
     type: "function" as const,
     name: "get_recent_payments",
     description:
-      "Operators and admins only: the most recent successful payment transactions across all bookings, newest first, with provider transaction IDs and amounts. Never call this for a passenger.",
+      "Operators and admins only: the latest successful payment transaction across all bookings. Admins may also request up to 10 recent transactions. Never call this for a passenger.",
     parameters: {
       type: "object",
       properties: {
@@ -149,7 +149,7 @@ export const executeTool = async (
           ok: true,
           data: {
             booking: result.booking,
-            payment: payment ? (isStaff(actor) ? payment : toPassengerPayment(payment)) : null,
+            payment: payment ? (actor.role === "admin" ? payment : toPassengerPayment(payment)) : null,
           },
         };
       }
@@ -157,10 +157,17 @@ export const executeTool = async (
       case "get_recent_payments": {
         if (!isStaff(actor)) return unauthorized;
 
-        const limit = readLimit(args, 1);
+        const isAdmin = actor.role === "admin";
+        const limit = isAdmin ? readLimit(args, 1) : 1;
         const latest = await paymentService.loadLatestPayment();
         if (!latest) {
           return { ok: true, data: { count: 0, payments: [], note: "No successful payments recorded." } };
+        }
+
+        // Operators only ever see the latest payment, without the validation
+        // id or booking id. Only admins may read the wider payment list.
+        if (!isAdmin) {
+          return { ok: true, data: { count: 1, payments: [toPassengerPayment(latest)] } };
         }
 
         // loadLatestPayment is the hot path; wider listings fall back to the
