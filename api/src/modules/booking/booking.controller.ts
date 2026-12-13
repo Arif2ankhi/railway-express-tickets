@@ -54,8 +54,34 @@ const getAllBookings = async (req: Request, res: Response) => {
       .json({ error: { code: "UNAUTHENTICATED", message: "Authentication required." } });
   }
 
-  const bookings = await bookingService.loadAllBookingsForStaff(req.user);
-  return res.json({ data: bookings });
+  const statusRaw = typeof req.query.status === "string" ? req.query.status.trim() : "";
+  const status = BOOKING_STATUSES.find((value) => value === statusRaw) as
+    | BookingStatusFilter
+    | undefined;
+
+  if (statusRaw && !status) {
+    return res.status(400).json({
+      error: { code: "VALIDATION_ERROR", message: "Unknown booking status filter." },
+    });
+  }
+
+  const pageRaw = Number(req.query.page ?? 1);
+  const page = Number.isFinite(pageRaw) && pageRaw > 0 ? Math.trunc(pageRaw) : 1;
+
+  const result = await bookingService.paginateAllBookingsForStaff(req.user, {
+    status,
+    page,
+  });
+
+  return res.json({
+    data: result.bookings,
+    meta: {
+      page: result.page,
+      pageSize: result.pageSize,
+      total: result.total,
+      totalPages: result.totalPages,
+    },
+  });
 };
 
 const BOOKING_STATUSES = ["PENDING_PAYMENT", "CONFIRMED", "PAID_UNCONFIRMED"] as const;

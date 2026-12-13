@@ -91,21 +91,54 @@ export type StaffBooking = {
   } | null
 }
 
-export async function getAllBookings(): Promise<StaffBooking[]> {
+export type StaffBookingsMeta = {
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+}
+
+export type StaffBookingsResult = {
+  bookings: StaffBooking[]
+  meta: StaffBookingsMeta
+}
+
+export async function getAllBookings(params: {
+  status?: StaffBooking["status"]
+  page?: number
+} = {}): Promise<StaffBookingsResult | null> {
   try {
     const cookie = (await headers()).get("cookie") ?? ""
+    const query = new URLSearchParams()
 
-    const response = await fetch(`${apiUrl}/api/v1/bookings/all`, {
+    if (params.status) query.set("status", params.status)
+    if (params.page && params.page > 1) query.set("page", String(params.page))
+
+    const suffix = query.toString() ? `?${query.toString()}` : ""
+
+    const response = await fetch(`${apiUrl}/api/v1/bookings/all${suffix}`, {
       cache: "no-store",
       headers: { cookie },
     })
 
-    if (!response.ok) return []
+    if (!response.ok) return null
 
-    const payload = (await response.json()) as { data?: StaffBooking[] }
-    return payload.data ?? []
+    const payload = (await response.json()) as {
+      data?: StaffBooking[]
+      meta?: StaffBookingsMeta
+    }
+
+    return {
+      bookings: payload.data ?? [],
+      meta: payload.meta ?? {
+        page: params.page ?? 1,
+        pageSize: 10,
+        total: payload.data?.length ?? 0,
+        totalPages: 1,
+      },
+    }
   } catch {
-    return []
+    return null
   }
 }
 

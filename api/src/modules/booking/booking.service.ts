@@ -140,31 +140,69 @@ const toBookingView = (booking: Booking, train: Train | null): BookingView => ({
 });
 
 // Staff list: admins see every booking, operators only their own trains.
-const loadAllBookingsForStaff = async (actor: AuthUser): Promise<BookingView[]> => {
+const STAFF_PAGE_SIZE = 10;
+
+export interface StaffBookingPage {
+  bookings: BookingView[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+}
+
+const paginateAllBookingsForStaff = async (
+  actor: AuthUser,
+  options: { status?: Booking["status"]; page?: number } = {},
+): Promise<StaffBookingPage> => {
   const filter: Filter<Booking> = {};
 
+  if (options.status) filter.status = options.status;
+
   if (actor.role === "operator") {
-    if (!ObjectId.isValid(actor.id)) return [];
+    if (!ObjectId.isValid(actor.id)) {
+      return { bookings: [], page: 1, pageSize: STAFF_PAGE_SIZE, total: 0, totalPages: 1 };
+    }
 
     const owned = await trainCollection
       .find({ createdBy: new ObjectId(actor.id) }, { projection: { _id: 1 } })
       .toArray();
 
-    if (owned.length === 0) return [];
+    if (owned.length === 0) {
+      return { bookings: [], page: 1, pageSize: STAFF_PAGE_SIZE, total: 0, totalPages: 1 };
+    }
+
     filter.trainId = { $in: owned.map((train) => train._id!) };
   }
 
-  const bookings = await bookingCollection.find(filter).sort({ createdAt: -1 }).toArray();
-  if (bookings.length === 0) return [];
+  const total = await bookingCollection.countDocuments(filter);
+  const totalPages = Math.max(1, Math.ceil(total / STAFF_PAGE_SIZE));
+  const page = Math.min(Math.max(Math.trunc(options.page ?? 1), 1), totalPages);
+
+  const bookings = await bookingCollection
+    .find(filter)
+    .sort({ createdAt: -1 })
+    .skip((page - 1) * STAFF_PAGE_SIZE)
+    .limit(STAFF_PAGE_SIZE)
+    .toArray();
+
+  if (bookings.length === 0) {
+    return { bookings: [], page, pageSize: STAFF_PAGE_SIZE, total, totalPages };
+  }
 
   const trains = await trainCollection
     .find({ _id: { $in: bookings.map((booking) => booking.trainId) } })
     .toArray();
   const trainsById = new Map(trains.map((train) => [train._id!.toHexString(), train]));
 
-  return bookings.map((booking) =>
-    toBookingView(booking, trainsById.get(booking.trainId.toHexString()) ?? null),
-  );
+  return {
+    bookings: bookings.map((booking) =>
+      toBookingView(booking, trainsById.get(booking.trainId.toHexString()) ?? null),
+    ),
+    page,
+    pageSize: STAFF_PAGE_SIZE,
+    total,
+    totalPages,
+  };
 };
 
 const loadLatestBookingForUser = async (userId: string): Promise<BookingView | null> => {
@@ -276,7 +314,7 @@ const paginateBookingsForUser = async (
 export default {
   createBooking,
   loadBookingsForTrain,
-  loadAllBookingsForStaff,
+  paginateAllBookingsForStaff,
   loadBookingForUser,
   loadLatestBookingForUser,
   listBookingsForUser,
