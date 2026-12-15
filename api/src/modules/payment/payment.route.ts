@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { ObjectId } from "mongodb";
 import paymentController from "./payment.controller.ts";
+// @ts-ignore -- sslcommerz-lts ships no types; ambient .d.ts isn't picked up in Vercel build
 import SSLCommerzPayment from 'sslcommerz-lts';
 import 'dotenv/config';
 import { requireAuth, requireRole } from "../identity/auth.middleware.ts";
@@ -106,6 +107,7 @@ paymentRouter.post('/init', requireAuth, async (req, res) =>{
     //     process.env.SSLCOMMERZ_STORE_PASS,
     //     process.env.SSLCOMMERZ_STORE_IS_LIVE=== 'true')
 
+        // @ts-ignore -- apiResponse is untyped because sslcommerz-lts has no bundled types
         getSSLCz().init(data).then(apiResponse => {
         // Redirect the user to payment gateway
         let GatewayPageURL = apiResponse.GatewayPageURL

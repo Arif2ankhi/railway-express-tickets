@@ -11,6 +11,14 @@ export interface AuthUser {
   role: Role;
 }
 
+declare global {
+  namespace Express {
+    interface Request {
+      user?: AuthUser;
+    }
+  }
+}
+
 interface SessionDoc {
   _id: ObjectId;
   token: string;

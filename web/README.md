@@ -11,11 +11,12 @@ Front-end application for **Railway Express**, a modern railway ticket booking p
 </p>
 
 > **Links**
-> - 🔗 **Live Site:** https://YOUR-WEB-LIVE-URL
-> - 📦 **Repository:** https://github.com/YOUR-USERNAME/railway-express-tickets-web
-> - ⚙️ **API service:** https://github.com/YOUR-USERNAME/railway-express-tickets-api
+> - 🔗 **Live Site:** https://railbuddy-client-wheat.vercel.app
+> - 📦 **Repository:** https://github.com/Arif2ankhi/railway-express-tickets
+> - ⚙️ **Web(Client) service:** https://railbuddy-client-wheat.vercel.app
+> - ⚙️ **API(Server) service:** https://api-teal-ten-61.vercel.app
 
----
+
 
 ## Table of Contents
 
@@ -256,3 +257,5 @@ The web app is an independent Vercel deployable.
 Built with Next.js 16, React 19 and Tailwind CSS v4 · Part of the **Railway Express** project
 
 </div>
+
+<!-- PS C:\Projects\Module-10\railway-express-tickets>  -->
